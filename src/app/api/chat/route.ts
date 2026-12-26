@@ -228,7 +228,7 @@ function localSmartReply(message: string): BotResponse {
 
   if (/\b(experience|work history|role|job)\b/.test(q)) {
     return {
-      reply: `Mujeeb works as a Computer Lab Assistant & Student Admin, managing lab ops, pfSense/Samba AD/Proxmox infrastructure, and production web portals like DiGiHub & ITQAN Friends.`,
+      reply: `Mujeeb works as a Systems & Lab Infrastructure Lead, building Synapse, pfSense/Samba AD/Proxmox networks, and production web portals like DiGiHub & ITQAN Friends.`,
       mode: "local",
       navigateTo: "experience",
     };
@@ -236,7 +236,7 @@ function localSmartReply(message: string): BotResponse {
 
   if (/\b(who|about|bio|where|location|kerala|kannur)\b/.test(q)) {
     return {
-      reply: `${content.personal.name} is a student and computer lab assistant in ${content.personal.location}, blending systems/network admin, full-stack web deployment, media design, and AI workflows.`,
+      reply: `${content.personal.name} is a systems, network, and full-stack builder in ${content.personal.location}, crafting campus platforms (Synapse, DiGiHub), web apps, media design, and AI workflows.`,
       mode: "local",
       navigateTo: "about",
     };

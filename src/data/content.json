@@ -3,7 +3,7 @@
     "name": "Mujeeb Rahman",
     "role": "Systems, Network & Full-Stack Builder",
     "location": "Kannur, Kerala, India",
-    "bio": "Lab assistant & builder turning campus networks, web portals, and AI tools into fast, reliable systems.",
+    "bio": "Systems & full-stack builder turning campus networks, web portals, and AI tools into fast, reliable products.",
     "email": "mujee00012@gmail.com",
     "phone": "9746613860",
     "github": "https://github.com/mujis-star",
@@ -12,7 +12,7 @@
   },
   "about": {
     "paragraphs": [
-      "I am a student and computer lab assistant based in Kannur, Kerala, managing day-to-day lab operations, terminal maintenance, and multi-system deployment pipelines.",
+      "I am a systems, network, and full-stack builder based in Kannur, Kerala — architecting campus infrastructure, automation suites, and production web platforms like Synapse and DIGIHUB.",
       "My technical foundation bridges physical infrastructure (pfSense firewalls, Samba Active Directory, FOG Server imaging, custom workstation assembly) with modern web engineering (JavaScript, Next.js, Firebase Auth/Firestore, and automated Vercel workflows).",
       "I also actively leverage AI tools and modern automation workflows—from AI coding assistants and prompt engineering to research, troubleshooting, and AI-assisted design—to ship faster and solve complex problems efficiently."
     ],
@@ -161,7 +161,7 @@
       "tags": ["Windows Batch", "Veyon", "Automation", "SysAdmin"],
       "description": "Modular unattended batch scripts engineered for silent, zero-touch deployment of VS Code, Python, Adobe CC, and Veyon across multiple lab workstations.",
       "overview": "Created unattended batch automation scripts to silently install, configure, and verify developer software across computer lab terminals without manual intervention.",
-      "role": "Computer Lab Assistant & Automation Author",
+      "role": "Systems Administrator & Automation Author",
       "problem": "Setting up 30+ lab workstations manually after OS installations was slow, repetitive, and prone to configuration discrepancies.",
       "solution": "Developed batch scripts with silent installer flags (`/S`, `/qn`, `/silent`), registry configurations, and unattended Veyon client setup over local shares.",
       "architecture": "Local network repository holding software packages. Unattended batch scripts executing silently with administrative privileges and error logging.",
@@ -256,7 +256,7 @@
   ],
   "experience": [
     {
-      "role": "Computer Lab Assistant & Student Administrator",
+      "role": "Systems & Lab Infrastructure Lead",
       "company": "Academic Computer Lab",
       "period": "Present",
       "description": "Oversee daily lab operations, workstation hardware maintenance, OS deployment, and network policies across lab terminals. Automate software installations via silent batch scripting, maintain FOG Server imaging, troubleshoot storage/hardware faults, and create organizational print layouts and A3 tabloid publications."

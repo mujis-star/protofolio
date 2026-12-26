@@ -33,7 +33,7 @@ const TOUR_STOPS: TourStop[] = [
   {
     id: "about",
     label: "About",
-    message: "Meet Mujeeb — computer lab assistant, systems engineer & AI workflow builder.",
+    message: "Meet Mujeeb — systems, network & full-stack builder crafting AI-powered tools.",
   },
   {
     id: "services",

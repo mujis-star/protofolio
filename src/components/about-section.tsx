@@ -101,7 +101,7 @@ export function AboutSection() {
           <div ref={imageRef} className="relative aspect-square md:aspect-[4/5] rounded-2xl overflow-hidden bg-[#191B20] border border-[#252830] flex items-center justify-center group">
             <img 
               src="/profile.jpg?v=2" 
-              alt="Mujeeb Rahman, Computer Lab Assistant and Systems Engineer" 
+              alt="Mujeeb Rahman — Systems, Network & Full-Stack Builder" 
               className="absolute inset-0 w-full h-full object-cover object-[50%_25%] filter brightness-[1.02] contrast-[1.05] group-hover:scale-105 transition-transform duration-700 ease-out"
             />
             {/* Elegant vignette and subtle border ring */}
