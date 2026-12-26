@@ -23,33 +23,68 @@ const spaceGrotesk = Space_Grotesk({
 
 import { ContentProvider } from "@/context/content-context";
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://mujeeb-rahman-protfolio.vercel.app";
+const SITE_TITLE = "Mujeeb Rahman — Systems, Network & Full-Stack Builder | Kannur";
+const SITE_DESC =
+  "Mujeeb Rahman (mujis-star) in Kannur, Kerala. Builder of Synapse, DiGiHub Print Portal, DIGIHUB Telemetry 2.0, and the 3D Computing Lab Twin — specializing in pfSense, Proxmox VE, Samba AD, Next.js, Firebase & AI workflows.";
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://mujeeb-rahman-protfolio.vercel.app"),
-  title: "Mujeeb Rahman | Computer Lab Assistant | Systems & Network Administration",
-  description: "Computer Lab Assistant & Student Administrator specializing in Systems & Network Administration, pfSense, Samba Active Directory, PXE Imaging, and Web Deployment.",
-  keywords: ["Mujeeb Rahman", "Mujeeb", "Portfolio", "Computer Lab Assistant", "Systems Administrator", "Network Administration", "pfSense", "Samba AD", "FOG Server", "Next.js", "React"],
-  authors: [{ name: "Mujeeb Rahman" }],
+  metadataBase: new URL(SITE_URL),
+  alternates: {
+    canonical: SITE_URL,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  title: {
+    default: SITE_TITLE,
+    template: "%s | Mujeeb Rahman",
+  },
+  description: SITE_DESC,
+  keywords: [
+    "Mujeeb Rahman",
+    "Mujeeb Rahman Kannur",
+    "mujis-star",
+    "DIGIHUB",
+    "Synapse classroom monitoring",
+    "Systems and Network Engineer",
+    "Full-Stack Builder Kerala",
+    "pfSense",
+    "Samba AD",
+    "Proxmox VE",
+    "FOG Server",
+    "Next.js",
+    "AI Workflows",
+  ],
+  authors: [{ name: "Mujeeb Rahman", url: SITE_URL }],
   openGraph: {
     type: "website",
-    locale: "en_US",
-    url: "https://mujeeb-rahman-protfolio.vercel.app",
-    title: "Mujeeb Rahman | Computer Lab Assistant | Systems & Network Administration",
-    description: "Computer Lab Assistant & Student Administrator specializing in Systems & Network Administration, pfSense, Samba Active Directory, PXE Imaging, and Web Deployment.",
-    siteName: "Mujeeb Rahman Portfolio",
+    locale: "en_IN",
+    url: SITE_URL,
+    title: SITE_TITLE,
+    description: SITE_DESC,
+    siteName: "Mujeeb Rahman — Systems & Full-Stack",
     images: [
       {
-        url: "/images/projects/nexus.png",
+        url: "/images/projects/synapse.jpg",
         width: 1200,
         height: 630,
-        alt: "Mujeeb Rahman - Systems, Network & Web Engineering Portfolio",
+        alt: "Mujeeb Rahman — Systems, Network & Full-Stack Builder (Synapse & DIGIHUB)",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Mujeeb Rahman | Computer Lab Assistant | Systems & Network Administration",
-    description: "Computer Lab Assistant & Student Administrator specializing in Systems & Network Administration, pfSense, Samba Active Directory, PXE Imaging, and Web Deployment.",
-    images: ["/images/projects/nexus.png"],
+    title: SITE_TITLE,
+    description: SITE_DESC,
+    images: ["/images/projects/synapse.jpg"],
     creator: "@mujeeb",
   },
   verification: {

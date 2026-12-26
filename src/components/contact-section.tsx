@@ -91,7 +91,7 @@ export function ContactSection() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, margin: "-100px" }}
             transition={{ duration: 0.8, delay: 0.2 }}
-            className="flex flex-col justify-between gap-8 p-6 sm:p-8 rounded-2xl bg-[#191B20] border border-[#252830]"
+            className="flex flex-col justify-between gap-8 p-6 sm:p-8 rounded-2xl glass-card"
           >
             <div className="relative z-10">
               <h3 className="text-2xl font-bold mb-2 text-[#F2F4F8]">Start a conversation</h3>
@@ -155,7 +155,7 @@ export function ContactSection() {
             viewport={{ once: true, margin: "-100px" }}
             transition={{ duration: 0.8, delay: 0.4 }}
           >
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-7 sm:p-8 rounded-2xl bg-[#191B20] border border-[#252830]">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-7 sm:p-8 rounded-2xl glass-card">
               <div className="flex flex-col gap-2">
                 <label htmlFor="name" className="text-xs font-mono uppercase tracking-wider text-[#949AA8] ml-0.5">Name</label>
                 <input

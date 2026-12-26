@@ -17,14 +17,35 @@ import { RobotTourGuide } from "@/components/robot-tour-guide";
 export default function Home() {
   const [isLoading, setIsLoading] = useState(true);
 
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://mujeeb-rahman-protfolio.vercel.app";
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "ProfilePage",
     "mainEntity": {
       "@type": "Person",
       "name": "Mujeeb Rahman",
-      "jobTitle": "Full Stack + Infrastructure Engineer",
-      "url": "https://mujeeb-rahman-portfolio.vercel.app",
+      "alternateName": "mujis-star",
+      "jobTitle": "Systems, Network & Full-Stack Builder",
+      "description": "Builder of Synapse, DiGiHub Print Portal, DIGIHUB Telemetry 2.0, and the 3D Computing Lab Twin in Kannur, Kerala.",
+      "url": siteUrl,
+      "image": `${siteUrl}/profile.jpg`,
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Kannur",
+        "addressRegion": "Kerala",
+        "addressCountry": "IN"
+      },
+      "knowsAbout": [
+        "pfSense",
+        "Proxmox VE",
+        "Samba Active Directory",
+        "FOG Server",
+        "Next.js",
+        "Firebase",
+        "Syslog Telemetry",
+        "AI Workflows"
+      ],
       "sameAs": [
         "https://github.com/mujis-star",
         "https://linkedin.com/in/mujeeb-rahman"
@@ -39,13 +60,9 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <LoadingScreen onComplete={() => setIsLoading(false)} />
-      
-      {/* We keep the content in the DOM but control its opacity/interaction based on loading state */}
-      <div
-        className={`transition-opacity duration-1000 ${
-          isLoading ? "opacity-0 pointer-events-none" : "opacity-100"
-        }`}
-      >
+
+      {/* Keep content always visible in DOM/paint for instant SEO indexing */}
+      <div>
         <HeroSection />
         <AboutSection />
         <ServicesSection />

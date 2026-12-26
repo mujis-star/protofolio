@@ -36,10 +36,10 @@ export function AchievementsSection() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-100px" }}
                 transition={{ duration: 0.8, delay: index * 0.2 }}
-                className="group relative p-7 rounded-2xl bg-[#191B20] border border-[#252830] hover:border-[#343944] transition-colors duration-300 overflow-hidden"
+                className="group relative p-7 rounded-2xl glass-card overflow-hidden"
               >
                 <div className="relative z-10">
-                  <div className="w-12 h-12 rounded-xl bg-[#101114] border border-[#252830] flex items-center justify-center mb-5">
+                  <div className="w-12 h-12 rounded-xl glass-inset flex items-center justify-center mb-5">
                     <Icon className="w-6 h-6 text-[#B7E34B]" />
                   </div>
                   

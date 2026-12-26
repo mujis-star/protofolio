@@ -86,7 +86,7 @@ export function ProjectsSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-100px" }}
           transition={{ duration: 0.8, delay: 0.1 }}
-          className="flex flex-wrap items-center justify-between md:justify-start gap-8 mb-12 p-6 md:px-10 rounded-2xl bg-[#191B20] border border-[#252830]"
+          className="flex flex-wrap items-center justify-between md:justify-start gap-8 mb-12 p-6 md:px-10 rounded-2xl glass-card"
         >
           <div className="flex flex-col">
             <span className="text-2xl font-bold text-[#F2F4F8]">30+</span>
@@ -129,7 +129,7 @@ export function ProjectsSection() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-100px" }}
                 transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="group relative flex flex-col justify-between p-6 sm:p-7 rounded-2xl bg-[#191B20] border border-[#252830] hover:border-[#3a404d] transition-all duration-300"
+                className="group relative flex flex-col justify-between p-6 sm:p-7 rounded-2xl glass-card"
               >
                 <div>
                   {/* Image Banner */}
@@ -177,7 +177,7 @@ export function ProjectsSection() {
 
                   {/* Challenges Section */}
                   {project.challenges && (
-                    <div className="p-3.5 rounded-xl bg-[#101114] border border-[#252830] mb-6 text-xs text-[#949AA8] flex items-start gap-2.5">
+                    <div className="p-3.5 rounded-xl glass-inset mb-6 text-xs text-[#949AA8] flex items-start gap-2.5">
                       <AlertCircle className="w-4 h-4 text-[#35C982] shrink-0 mt-0.5" />
                       <div>
                         <strong className="text-[#F2F4F8] font-mono uppercase tracking-wider block text-[10px] mb-0.5">Engineering Challenge Solved</strong>

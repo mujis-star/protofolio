@@ -64,7 +64,7 @@ export function ArchitectureSection() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-100px" }}
                 transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="p-7 rounded-2xl bg-[#191B20] border border-[#252830] hover:border-[#343944] transition-colors flex flex-col justify-center"
+                className="p-7 rounded-2xl glass-card flex flex-col justify-center"
               >
                 <div className={`w-11 h-11 rounded-xl flex items-center justify-center border mb-5 ${tech.color}`}>
                   <Icon className="w-5 h-5" />

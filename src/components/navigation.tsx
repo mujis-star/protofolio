@@ -91,10 +91,8 @@ export function Navigation() {
         initial={{ y: -100, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        className={`fixed top-4 sm:top-6 left-0 right-0 mx-auto z-50 w-[95%] max-w-6xl transition-all duration-300 rounded-full border border-[#252830] ${
-          scrolled || mobileMenuOpen
-            ? "bg-[#14161a]/92 backdrop-blur-xl shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
-            : "bg-[#191B20]/75 backdrop-blur-md shadow-[0_6px_20px_rgba(0,0,0,0.28)]"
+        className={`fixed top-4 sm:top-6 left-0 right-0 mx-auto z-50 w-[95%] max-w-6xl transition-all duration-300 rounded-full glass-nav ${
+          scrolled || mobileMenuOpen ? "brightness-105" : ""
         }`}
       >
         <div className="px-5 sm:px-8 h-14 sm:h-16 flex items-center justify-between relative">

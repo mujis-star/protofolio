@@ -10,7 +10,7 @@ export function FeaturedCaseStudy() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-100px" }}
       transition={{ duration: 0.8 }}
-      className="mb-16 rounded-2xl bg-[#191B20] border border-[#252830] p-6 sm:p-9 relative overflow-hidden"
+      className="mb-16 rounded-2xl glass-card p-6 sm:p-9 relative overflow-hidden"
     >
       {/* Top Banner Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-8 pb-5 border-b border-[#252830] relative z-10">
@@ -55,7 +55,7 @@ export function FeaturedCaseStudy() {
       </div>
 
       {/* Architecture Diagram */}
-      <div className="mb-8 p-5 rounded-xl bg-[#101114] border border-[#252830] relative z-10">
+      <div className="mb-8 p-5 rounded-xl glass-inset relative z-10">
         <h4 className="text-xs font-bold text-[#F2F4F8] uppercase tracking-wider font-mono mb-4 flex items-center gap-2">
           <Layers className="w-4 h-4 text-[#B7E34B]" /> Architecture
         </h4>
@@ -83,8 +83,8 @@ export function FeaturedCaseStudy() {
 
       {/* Case Study Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 relative z-10">
-        <div className="p-5 rounded-xl bg-[#101114] border border-[#252830]">
-          <div className="w-9 h-9 rounded-lg bg-[#191B20] border border-[#252830] text-[#949AA8] flex items-center justify-center mb-3">
+        <div className="p-5 rounded-xl glass-inset">
+          <div className="w-9 h-9 rounded-lg bg-[#191B20]/70 border border-white/10 text-[#949AA8] flex items-center justify-center mb-3">
             <ShieldAlert className="w-4 h-4" />
           </div>
           <h4 className="text-xs font-bold text-[#F2F4F8] uppercase tracking-wider font-mono mb-2">01. Problem</h4>
@@ -93,8 +93,8 @@ export function FeaturedCaseStudy() {
           </p>
         </div>
 
-        <div className="p-5 rounded-xl bg-[#101114] border border-[#252830]">
-          <div className="w-9 h-9 rounded-lg bg-[#191B20] border border-[#252830] text-[#949AA8] flex items-center justify-center mb-3">
+        <div className="p-5 rounded-xl glass-inset">
+          <div className="w-9 h-9 rounded-lg bg-[#191B20]/70 border border-white/10 text-[#949AA8] flex items-center justify-center mb-3">
             <BookOpen className="w-4 h-4" />
           </div>
           <h4 className="text-xs font-bold text-[#F2F4F8] uppercase tracking-wider font-mono mb-2">02. Research</h4>
@@ -103,8 +103,8 @@ export function FeaturedCaseStudy() {
           </p>
         </div>
 
-        <div className="p-5 rounded-xl bg-[#101114] border border-[#252830]">
-          <div className="w-9 h-9 rounded-lg bg-[#191B20] border border-[#252830] text-[#949AA8] flex items-center justify-center mb-3">
+        <div className="p-5 rounded-xl glass-inset">
+          <div className="w-9 h-9 rounded-lg bg-[#191B20]/70 border border-white/10 text-[#949AA8] flex items-center justify-center mb-3">
             <Layers className="w-4 h-4" />
           </div>
           <h4 className="text-xs font-bold text-[#F2F4F8] uppercase tracking-wider font-mono mb-2">03. Challenges</h4>
@@ -113,7 +113,7 @@ export function FeaturedCaseStudy() {
           </p>
         </div>
 
-        <div className="p-5 rounded-xl bg-[#101114] border border-[#35C982]/30">
+        <div className="p-5 rounded-xl glass-inset border-[#35C982]/30">
           <div className="w-9 h-9 rounded-lg bg-[#35C982]/10 border border-[#35C982]/25 text-[#35C982] flex items-center justify-center mb-3">
             <CheckCircle2 className="w-4 h-4" />
           </div>

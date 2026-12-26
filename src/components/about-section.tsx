@@ -60,7 +60,7 @@ export function AboutSection() {
             )}
 
             {data.about?.engineeringPrinciples && (
-              <div className="mt-6 p-6 rounded-2xl bg-[#191B20] border border-[#252830]">
+              <div className="mt-6 p-6 rounded-2xl glass-card">
                 <h3 className="text-xs font-semibold text-[#F2F4F8] uppercase tracking-wider font-mono mb-4">
                   Engineering Principles
                 </h3>
@@ -76,7 +76,7 @@ export function AboutSection() {
             )}
             
             {/* Quick Resume Preview */}
-            <div className="mt-4 p-5 rounded-2xl bg-[#191B20] border border-[#252830] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="mt-4 p-5 rounded-2xl glass-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
                 <h4 className="font-semibold text-[#F2F4F8] mb-1">Résumé Preview</h4>
                 <div className="flex flex-wrap gap-2 text-xs font-mono text-[#949AA8]">

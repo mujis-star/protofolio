@@ -25,7 +25,7 @@ export function TechStack() {
             </p>
           </div>
           
-          <div className="hidden md:flex relative w-56 h-16 items-center justify-center rounded-xl border border-[#252830] bg-[#191B20]">
+          <div className="hidden md:flex relative w-56 h-16 items-center justify-center rounded-xl glass-card">
             <div className="flex gap-3 items-center z-10">
               <span className="w-2.5 h-2.5 rounded-full bg-[#35C982]" />
               <span className="font-mono text-xs tracking-widest uppercase text-[#cbd0dc]">System Ready</span>
@@ -71,7 +71,7 @@ export function TechStack() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-100px" }}
           transition={{ duration: 0.8, delay: 0.4 }}
-          className="mt-14 p-6 md:p-8 rounded-2xl bg-[#191B20] border border-[#252830] flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative"
+          className="mt-14 p-6 md:p-8 rounded-2xl glass-card flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative"
         >
           <div className="relative z-10">
             <h4 className="text-xs font-mono text-[#B7E34B] uppercase tracking-widest mb-1.5 font-semibold">Currently Exploring & Learning</h4>
@@ -79,7 +79,7 @@ export function TechStack() {
           </div>
           <div className="relative z-10 flex flex-wrap gap-2">
             {["AI Agents", "Three.js & R3F", "Cloud Architecture", "System Design"].map((item) => (
-              <span key={item} className="px-3 py-1.5 text-xs font-mono rounded-lg bg-[#101114] border border-[#252830] text-[#cbd0dc] font-medium">
+              <span key={item} className="px-3 py-1.5 text-xs font-mono rounded-lg glass-inset text-[#cbd0dc] font-medium">
                 {item}
               </span>
             ))}

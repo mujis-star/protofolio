@@ -105,7 +105,7 @@ export function GitHubActivity() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-100px" }}
             transition={{ duration: 0.8, delay: 0.1 }}
-            className="p-6 rounded-2xl bg-[#191B20] border border-[#252830] flex items-center gap-4 relative"
+            className="p-6 rounded-2xl glass-card flex items-center gap-4 relative"
           >
             <div className="w-11 h-11 rounded-xl bg-[#101114] border border-[#252830] flex items-center justify-center text-[#B7E34B]">
               <GitCommit className="w-5 h-5" />
@@ -121,7 +121,7 @@ export function GitHubActivity() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-100px" }}
             transition={{ duration: 0.8, delay: 0.2 }}
-            className="p-6 rounded-2xl bg-[#191B20] border border-[#252830] flex items-center gap-4 relative"
+            className="p-6 rounded-2xl glass-card flex items-center gap-4 relative"
           >
             <div className="w-11 h-11 rounded-xl bg-[#101114] border border-[#252830] flex items-center justify-center text-[#35C982]">
               <Users className="w-5 h-5" />
@@ -137,7 +137,7 @@ export function GitHubActivity() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-100px" }}
             transition={{ duration: 0.8, delay: 0.3 }}
-            className="p-6 rounded-2xl bg-[#191B20] border border-[#252830] flex items-center gap-4 relative"
+            className="p-6 rounded-2xl glass-card flex items-center gap-4 relative"
           >
             <div className="w-11 h-11 rounded-xl bg-[#101114] border border-[#252830] flex items-center justify-center text-[#B7E34B]">
               <GitBranch className="w-5 h-5" />
@@ -155,7 +155,7 @@ export function GitHubActivity() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-100px" }}
           transition={{ duration: 0.8, delay: 0.4 }}
-          className="p-6 md:p-8 rounded-2xl bg-[#191B20] border border-[#252830] overflow-hidden relative"
+          className="p-6 md:p-8 rounded-2xl glass-card overflow-hidden relative"
         >
           <div className="flex justify-between items-center mb-6">
             <h3 className="text-base font-semibold text-[#F2F4F8] font-mono">mujis-star / Contributions</h3>

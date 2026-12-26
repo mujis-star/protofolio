@@ -62,10 +62,11 @@ export function ServicesSection() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-100px" }}
                 transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="group p-6 rounded-2xl bg-[#191B20] border border-[#252830] hover:border-[#343944] transition-colors duration-300 relative flex flex-col justify-between"
+                className="group p-6 rounded-2xl glass-card relative flex flex-col justify-between overflow-hidden"
               >
-                <div>
-                  <div className="w-11 h-11 rounded-xl bg-[#101114] border border-[#252830] flex items-center justify-center mb-6 text-[#B7E34B]">
+                <div className="pointer-events-none absolute -top-12 -right-12 w-28 h-28 rounded-full bg-[#B7E34B]/[0.05] blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                <div className="relative z-10">
+                  <div className="w-11 h-11 rounded-xl glass-inset flex items-center justify-center mb-6 text-[#B7E34B]">
                     <Icon className="w-5 h-5" />
                   </div>
                   <h3 className="text-lg font-bold text-[#F2F4F8] mb-2.5 group-hover:text-[#B7E34B] transition-colors">
@@ -76,7 +77,7 @@ export function ServicesSection() {
                   </p>
                 </div>
 
-                <div className="pt-4 border-t border-[#252830]">
+                <div className="relative z-10 pt-4 border-t border-white/[0.08]">
                   <span className="text-[10px] font-mono text-[#7c8392] uppercase tracking-wider">
                     {item.tag}
                   </span>

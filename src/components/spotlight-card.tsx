@@ -37,7 +37,7 @@ export function SpotlightCard({
       onBlur={handleBlur}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className={`relative rounded-2xl border border-[#252830] bg-[#191B20] overflow-hidden transition-colors duration-300 hover:border-[#343944] ${className}`}
+      className={`relative rounded-2xl glass-card overflow-hidden ${className}`}
       {...props}
     >
       {/* Dynamic Spotlight Glow Layer */}

@@ -117,13 +117,82 @@ interface BotModelProps {
   pointerRef: React.MutableRefObject<{ x: number; y: number }>;
   action: BotAction;
   isTourActive: boolean;
+  /** Offset in world space so V-formation backup dancers keep their slot when resetting to idle */
+  slotPosition?: [number, number, number];
+  /** Target uniform scale for this bot instance */
+  targetScale?: number;
+  /** Accent color for trim, chest core, and thruster glow */
+  accentColor?: string;
+  /** Crisp flat OLED eye color */
+  eyeColor?: string;
+  /** Minimal OLED mouth / status bar color */
+  mouthColor?: string;
+  /** Delay before starting Subject Three dance so the crew grooves organically */
+  danceDelay?: number;
+  /** True for spawned crew backup dancers (pops in on mount, shrinks out when exiting) */
+  isCrewMember?: boolean;
+  /** True while crew dancers are shrinking out before unmount */
+  isExiting?: boolean;
+  /** Increment to force-retrigger a solo/crew dance even if action stays "dance" */
+  actionToken?: number;
+}
+
+interface CrewSpec {
+  id: string;
+  x: number;
+  z: number;
+  accentColor: string;
+  eyeColor: string;
+  mouthColor: string;
+  delay: number;
+  scale: number;
+}
+
+const CREW_SPECS: CrewSpec[] = [
+  { id: "left-inner", x: -1.2, z: -0.25, accentColor: "#35c982", eyeColor: "#6bf0ae", mouthColor: "#b7e34b", delay: 0.04, scale: 0.8 },
+  { id: "right-inner", x: 1.2, z: -0.25, accentColor: "#38bdf8", eyeColor: "#7dd3fc", mouthColor: "#35c982", delay: 0.06, scale: 0.8 },
+  { id: "left-outer", x: -2.28, z: -0.7, accentColor: "#a78bfa", eyeColor: "#c4b5fd", mouthColor: "#38bdf8", delay: 0.08, scale: 0.74 },
+  { id: "right-outer", x: 2.28, z: -0.7, accentColor: "#fbbf24", eyeColor: "#fde68a", mouthColor: "#b7e34b", delay: 0.05, scale: 0.74 },
+];
+
+/** Smoothly pulls camera back & adjusts FOV when the expandable crew stage opens. */
+function CameraRig({ isCrewStage }: { isCrewStage: boolean }) {
+  useFrame((state, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const cam = state.camera as THREE.PerspectiveCamera;
+    const targetZ = isCrewStage ? 6.15 : 4.6;
+    const targetY = isCrewStage ? 0.34 : 0.25;
+    const targetFov = isCrewStage ? 45 : 40;
+
+    cam.position.z = THREE.MathUtils.lerp(cam.position.z, targetZ, dt * 6);
+    cam.position.y = THREE.MathUtils.lerp(cam.position.y, targetY, dt * 6);
+    if (Math.abs(cam.fov - targetFov) > 0.02) {
+      cam.fov = THREE.MathUtils.lerp(cam.fov, targetFov, dt * 6);
+      cam.updateProjectionMatrix();
+    }
+  });
+  return null;
 }
 
 /**
- * Glossy obsidian-black articulated humanoid bot inspired by clean studio robotics.
- * Tracks the user's cursor gently with its head and waves, dances, or spins on command.
+ * Glossy obsidian-black articulated humanoid lab-bot with crisp flat OLED facial screen.
+ * Tracks the cursor with its head and performs waves, Subject Three dances, backflips, and handstands.
  */
-function GlossyRobot({ pointerRef, action, isTourActive }: BotModelProps) {
+function GlossyRobot({
+  pointerRef,
+  action,
+  isTourActive,
+  slotPosition = [0, -0.02, 0],
+  targetScale = 0.86,
+  accentColor = "#b7e34b",
+  eyeColor = "#d2f76a",
+  mouthColor = "#35c982",
+  danceDelay = 0,
+  isCrewMember = false,
+  isExiting = false,
+  actionToken = 0,
+}: BotModelProps) {
+  const slotRef = useRef<THREE.Group>(null);
   const rootRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
   const headRef = useRef<THREE.Group>(null);
@@ -137,6 +206,38 @@ function GlossyRobot({ pointerRef, action, isTourActive }: BotModelProps) {
   const thrusterLightRef = useRef<THREE.PointLight>(null);
   const shadowRef = useRef<THREE.Mesh>(null);
   const danceTlRef = useRef<gsap.core.Timeline | null>(null);
+
+  // Crew pop-in entrance on mount
+  useEffect(() => {
+    if (!isCrewMember || !slotRef.current) return;
+    slotRef.current.scale.set(0, 0, 0);
+    const tween = gsap.to(slotRef.current.scale, {
+      x: 1,
+      y: 1,
+      z: 1,
+      duration: 0.36,
+      delay: danceDelay,
+      ease: "back.out(1.8)",
+    });
+    return () => {
+      tween.kill();
+    };
+  }, [isCrewMember, danceDelay]);
+
+  // Crew pop-out exit transition before unmount
+  useEffect(() => {
+    if (!isCrewMember || !isExiting || !slotRef.current) return;
+    const tween = gsap.to(slotRef.current.scale, {
+      x: 0,
+      y: 0,
+      z: 0,
+      duration: 0.28,
+      ease: "power2.in",
+    });
+    return () => {
+      tween.kill();
+    };
+  }, [isCrewMember, isExiting]);
 
   // Trigger Subject Three dance or Acrobatics (backflip / handstand) via GSAP
   useEffect(() => {
@@ -265,9 +366,10 @@ function GlossyRobot({ pointerRef, action, isTourActive }: BotModelProps) {
       };
     }
 
-    // Subject Three (Kemusan / 科目三) — ~130 BPM -> ~0.23s per half-beat
+    // Subject Three (Kemusan / 科目三) — ~130 BPM -> ~0.23s per half-beat (with optional crew stagger delay)
     const beat = 0.23;
     const tl = gsap.timeline({
+      delay: danceDelay,
       onComplete: () => resetToIdle(0.8),
     });
     danceTlRef.current = tl;
@@ -380,7 +482,7 @@ function GlossyRobot({ pointerRef, action, isTourActive }: BotModelProps) {
       tl.kill();
       root.userData.isBusy = false;
     };
-  }, [action]);
+  }, [action, actionToken, danceDelay]);
 
   useFrame((state, delta) => {
     const t = state.clock.getElapsedTime();
@@ -530,25 +632,25 @@ function GlossyRobot({ pointerRef, action, isTourActive }: BotModelProps) {
     depthWrite: false,
   };
 
-  // 4. Crisp Electric Lime Emissive Trim (#B7E34B)
-  const cyanTrimMatProps = {
-    color: "#b7e34b",
-    emissive: "#b7e34b",
+  // 4. Crisp Per-Bot Emissive Accent Trim (Electric Lime on lead bot, varied accents for crew)
+  const accentTrimMatProps = {
+    color: accentColor,
+    emissive: accentColor,
     emissiveIntensity: 2.2,
     toneMapped: false,
   };
 
   return (
-    <>
+    <group ref={slotRef} position={slotPosition}>
       {/* Dynamic ground shadow plane reacting to jump / flip altitude */}
-      <mesh ref={shadowRef} position={[0, -1.19, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[0.92, 32]} />
+      <mesh ref={shadowRef} position={[0, -1.17, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.88, 32]} />
         <meshBasicMaterial color="#08090c" transparent opacity={0.48} depthWrite={false} />
       </mesh>
 
-      <group ref={rootRef} scale={0.86} position={[0, -0.02, 0]}>
+      <group ref={rootRef} scale={targetScale} position={[0, 0, 0]}>
         {/* Thruster burst light pulsing underneath during backflip launch */}
-        <pointLight ref={thrusterLightRef} position={[0, -0.95, 0.2]} intensity={0} distance={4} color="#b7e34b" />
+        <pointLight ref={thrusterLightRef} position={[0, -0.95, 0.2]} intensity={0} distance={4} color={accentColor} />
 
         {/* Center-of-mass pivot: head, torso, arms & legs rotate together cleanly for flips/handstands */}
         <group ref={bodyRef} position={[0, 0, 0]}>
@@ -568,16 +670,16 @@ function GlossyRobot({ pointerRef, action, isTourActive }: BotModelProps) {
         {/* Crisp OLED glowing eyes — unlit flat display pills sitting cleanly in front (z = 0.338) */}
         <mesh ref={leftEyeRef} position={[-0.115, 0.055, 0.338]} scale={[1, 1, 0.28]}>
           <capsuleGeometry args={[0.042, 0.055, 10, 16]} />
-          <meshBasicMaterial color="#d2f76a" toneMapped={false} />
+          <meshBasicMaterial color={eyeColor} toneMapped={false} />
         </mesh>
         <mesh ref={rightEyeRef} position={[0.115, 0.055, 0.338]} scale={[1, 1, 0.28]}>
           <capsuleGeometry args={[0.042, 0.055, 10, 16]} />
-          <meshBasicMaterial color="#d2f76a" toneMapped={false} />
+          <meshBasicMaterial color={eyeColor} toneMapped={false} />
         </mesh>
         {/* Minimal horizontal status/smile bar on OLED screen */}
         <mesh position={[0, -0.068, 0.338]} rotation={[0, 0, Math.PI / 2]} scale={[1, 1, 0.28]}>
           <capsuleGeometry args={[0.014, 0.08, 6, 12]} />
-          <meshBasicMaterial color="#35c982" toneMapped={false} />
+          <meshBasicMaterial color={mouthColor} toneMapped={false} />
         </mesh>
         {/* Ultra-clear anti-reflective glass sheen (subtle specular glint, zero dimming) */}
         <RoundedBox args={[0.51, 0.35, 0.012]} radius={0.085} smoothness={4} position={[0, 0.02, 0.354]}>
@@ -592,7 +694,7 @@ function GlossyRobot({ pointerRef, action, isTourActive }: BotModelProps) {
             </mesh>
             <mesh position={[0, xPos < 0 ? 0.045 : -0.045, 0]} rotation={[Math.PI / 2, 0, 0]}>
               <torusGeometry args={[0.082, 0.01, 10, 24]} />
-              <meshStandardMaterial {...cyanTrimMatProps} emissiveIntensity={2.0} />
+              <meshStandardMaterial {...accentTrimMatProps} emissiveIntensity={2.0} />
             </mesh>
           </group>
         ))}
@@ -606,7 +708,7 @@ function GlossyRobot({ pointerRef, action, isTourActive }: BotModelProps) {
         </mesh>
         <mesh position={[0, -0.04, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.165, 0.011, 10, 28]} />
-          <meshStandardMaterial {...cyanTrimMatProps} emissiveIntensity={2.0} />
+          <meshStandardMaterial {...accentTrimMatProps} emissiveIntensity={2.0} />
         </mesh>
       </group>
 
@@ -630,8 +732,8 @@ function GlossyRobot({ pointerRef, action, isTourActive }: BotModelProps) {
           <ringGeometry args={[0.068, 0.105, 28]} />
           <meshStandardMaterial
             ref={coreMatRef}
-            color="#b7e34b"
-            emissive="#b7e34b"
+            color={accentColor}
+            emissive={accentColor}
             emissiveIntensity={2.2}
             toneMapped={false}
             side={THREE.DoubleSide}
@@ -639,7 +741,7 @@ function GlossyRobot({ pointerRef, action, isTourActive }: BotModelProps) {
         </mesh>
         <mesh position={[0, 0.23, 0.292]}>
           <circleGeometry args={[0.032, 20]} />
-          <meshStandardMaterial {...cyanTrimMatProps} emissiveIntensity={2.4} />
+          <meshStandardMaterial {...accentTrimMatProps} emissiveIntensity={2.4} />
         </mesh>
       </group>
 
@@ -677,7 +779,7 @@ function GlossyRobot({ pointerRef, action, isTourActive }: BotModelProps) {
         {/* Thin neon-cyan wrist ring */}
         <mesh position={[0.04, -0.62, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.095, 0.01, 10, 24]} />
-          <meshStandardMaterial {...cyanTrimMatProps} emissiveIntensity={2.0} />
+          <meshStandardMaterial {...accentTrimMatProps} emissiveIntensity={2.0} />
         </mesh>
         {/* Hand */}
         <mesh position={[0.04, -0.71, 0]}>
@@ -704,7 +806,7 @@ function GlossyRobot({ pointerRef, action, isTourActive }: BotModelProps) {
         </RoundedBox>
         <mesh position={[-0.04, -0.62, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.095, 0.01, 10, 24]} />
-          <meshStandardMaterial {...cyanTrimMatProps} emissiveIntensity={2.0} />
+          <meshStandardMaterial {...accentTrimMatProps} emissiveIntensity={2.0} />
         </mesh>
         <mesh position={[-0.04, -0.71, 0]}>
           <sphereGeometry args={[0.105, 18, 18]} />
@@ -739,7 +841,7 @@ function GlossyRobot({ pointerRef, action, isTourActive }: BotModelProps) {
       ))}
         </group>
       </group>
-    </>
+    </group>
   );
 }
 
@@ -759,6 +861,11 @@ export function RobotTourGuide() {
   const [stepIndex, setStepIndex] = useState(0);
   const [autoPlay, setAutoPlay] = useState(false);
   const [botAction, setBotAction] = useState<BotAction>("wave");
+  const [actionToken, setActionToken] = useState(0);
+  const [pendingDanceChoice, setPendingDanceChoice] = useState(false);
+  const [isSquadStageOpen, setIsSquadStageOpen] = useState(false);
+  const [showCrew, setShowCrew] = useState(false);
+  const [isCrewExiting, setIsCrewExiting] = useState(false);
 
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -769,16 +876,71 @@ export function RobotTourGuide() {
   const [chatInput, setChatInput] = useState("");
   const [isThinking, setIsThinking] = useState(false);
   const [aiMode, setAiMode] = useState<"gemini" | "openai" | "local" | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
 
   const pointerRef = useRef({ x: 0, y: 0 });
   const actionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const crewTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const cancelScrollRef = useRef<(() => void) | null>(null);
+
+  const clearCrewTimers = () => {
+    crewTimersRef.current.forEach((id) => clearTimeout(id));
+    crewTimersRef.current = [];
+  };
 
   const triggerAction = (nextAction: BotAction, ms = 2200) => {
     setBotAction(nextAction);
+    setActionToken((prev) => prev + 1);
     if (actionTimerRef.current) clearTimeout(actionTimerRef.current);
     actionTimerRef.current = setTimeout(() => setBotAction("idle"), ms);
+  };
+
+  const handleDanceChoice = (withFriends: boolean) => {
+    setPendingDanceChoice(false);
+    setAutoPlay(false);
+    soundManager.playSuccess();
+    clearCrewTimers();
+
+    if (withFriends) {
+      setMessages((prev) => [
+        ...prev,
+        { role: "user", content: "Call friends" },
+        { role: "assistant", content: "Say less! *calling the squad... initiating crew Subject Three*" },
+      ]);
+      setIsSquadStageOpen(true);
+      setIsCrewExiting(false);
+      setShowCrew(true);
+
+      // Start dance after stage expands & crew pops in
+      crewTimersRef.current.push(
+        setTimeout(() => {
+          triggerAction("dance", 4900);
+        }, 380)
+      );
+
+      // Shrink crew out cleanly after final "W" finish pose
+      crewTimersRef.current.push(
+        setTimeout(() => {
+          setIsCrewExiting(true);
+        }, 5000)
+      );
+
+      // Unmount crew & collapse stage back to sleek corner size
+      crewTimersRef.current.push(
+        setTimeout(() => {
+          setShowCrew(false);
+          setIsCrewExiting(false);
+          setIsSquadStageOpen(false);
+        }, 5320)
+      );
+    } else {
+      setMessages((prev) => [
+        ...prev,
+        { role: "user", content: "Dance alone" },
+        { role: "assistant", content: "Got it — solo showcase! *initiating Subject Three*" },
+      ]);
+      triggerAction("dance", 4900);
+    }
   };
 
   const triggerWave = (ms = 2200) => triggerAction("wave", ms);
@@ -819,6 +981,7 @@ export function RobotTourGuide() {
       mq.removeEventListener("change", onMqChange);
       window.removeEventListener("pointermove", onMove);
       if (actionTimerRef.current) clearTimeout(actionTimerRef.current);
+      clearCrewTimers();
       cancelScrollRef.current?.();
     };
   }, []);
@@ -858,8 +1021,11 @@ export function RobotTourGuide() {
   }, [isOpen, autoPlay, stepIndex]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isThinking]);
+    const el = chatScrollRef.current;
+    if (el) {
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    }
+  }, [messages, isThinking, pendingDanceChoice]);
 
   const sendQuestion = async (rawText: string) => {
     const text = rawText.trim();
@@ -869,6 +1035,19 @@ export function RobotTourGuide() {
     setChatInput("");
     setAutoPlay(false);
 
+    // Interactive two-step crew dance prompt
+    if (/\b(dance|boogie|groove|subject three|kemusan)\b/i.test(text)) {
+      setMessages((prev) => [
+        ...prev,
+        { role: "user", content: text },
+        { role: "assistant", content: "Can I call my friends to dance along, or should I dance alone?" },
+      ]);
+      setPendingDanceChoice(true);
+      triggerWave(1400);
+      return;
+    }
+
+    setPendingDanceChoice(false);
     const nextHistory: ChatMessage[] = [...messages, { role: "user", content: text }];
     setMessages(nextHistory);
     setIsThinking(true);
@@ -949,7 +1128,11 @@ export function RobotTourGuide() {
   const currentStop = TOUR_STOPS[stepIndex];
 
   return (
-    <div className="fixed bottom-4 right-4 z-[9990] flex items-end gap-2 sm:gap-3 pointer-events-none select-none">
+    <div
+      className={`fixed bottom-4 right-4 z-[9990] flex gap-2 sm:gap-3 pointer-events-none select-none ${
+        isSquadStageOpen ? "flex-col items-end" : "items-end"
+      }`}
+    >
       {/* Speech Bubble & Guided Tour Controls */}
       <AnimatePresence mode="wait">
         {isOpen ? (
@@ -959,7 +1142,7 @@ export function RobotTourGuide() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.96 }}
             transition={{ duration: 0.2 }}
-            className="pointer-events-auto mb-3 w-[262px] sm:w-[290px] rounded-2xl bg-[#191B20]/92 border border-[#252830] backdrop-blur-xl p-3.5 shadow-[0_14px_36px_rgba(0,0,0,0.5)] text-left"
+            className="pointer-events-auto mb-3 w-[262px] sm:w-[290px] rounded-2xl glass-card p-3.5 text-left"
           >
             {/* Minimal mode toggle: Tour | Ask */}
             <div className="flex items-center justify-between gap-2 mb-2.5">
@@ -1121,26 +1304,51 @@ export function RobotTourGuide() {
               </>
             ) : (
               <>
-                {/* Compact intelligent chat panel */}
-                <div className="max-h-[155px] overflow-y-auto space-y-2 pr-1 mb-2.5 scrollbar-none">
+                {/* Scrollable chat panel isolated from Lenis page smooth-scroll */}
+                <div
+                  ref={chatScrollRef}
+                  data-lenis-prevent
+                  data-lenis-prevent-wheel
+                  data-lenis-prevent-touch
+                  onWheel={(e) => e.stopPropagation()}
+                  onTouchMove={(e) => e.stopPropagation()}
+                  className="bot-chat-scroll max-h-[210px] overflow-y-auto overscroll-contain space-y-2 pr-1.5 mb-2.5 select-text"
+                >
                   {messages.map((m, idx) => (
                     <div
                       key={idx}
                       className={`text-[11.5px] leading-snug rounded-xl px-2.5 py-1.5 ${
                         m.role === "user"
-                          ? "bg-blue-600/30 border border-blue-400/25 text-white ml-6 text-right"
-                          : "bg-white/6 border border-white/10 text-slate-200 mr-4"
+                          ? "bg-[#B7E34B]/18 border border-[#B7E34B]/30 text-[#F2F4F8] ml-6 text-right"
+                          : "bg-[#101114] border border-[#252830] text-[#e5e8ef] mr-4"
                       }`}
                     >
                       {m.content}
                     </div>
                   ))}
+                  {pendingDanceChoice && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => handleDanceChoice(true)}
+                        className="px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-[#B7E34B] text-[#101114] hover:bg-[#c5ec63] transition-colors"
+                      >
+                        Call friends
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDanceChoice(false)}
+                        className="px-3 py-1 rounded-full text-[11px] font-mono border border-[#252830] bg-[#101114] text-[#cbd0dc] hover:border-[#3a404d] hover:text-[#F2F4F8] transition-colors"
+                      >
+                        Dance alone
+                      </button>
+                    </div>
+                  )}
                   {isThinking && (
-                    <div className="text-[11px] font-mono text-cyan-300/80 px-2 py-1">
+                    <div className="text-[11px] font-mono text-[#B7E34B]/85 px-2 py-1">
                       thinking...
                     </div>
                   )}
-                  <div ref={messagesEndRef} />
                 </div>
 
                 {/* Quick prompts */}
@@ -1151,14 +1359,15 @@ export function RobotTourGuide() {
                       type="button"
                       onClick={() => {
                         if (chip === "Dance") {
-                          soundManager.playSuccess();
+                          soundManager.playClick();
                           setAutoPlay(false);
                           setMessages((prev) => [
                             ...prev,
                             { role: "user", content: "Hit Subject Three!" },
-                            { role: "assistant", content: "Initiating Subject Three (Kemusan)!" },
+                            { role: "assistant", content: "Can I call my friends to dance along, or should I dance alone?" },
                           ]);
-                          triggerAction("dance", 4900);
+                          setPendingDanceChoice(true);
+                          triggerWave(1400);
                           return;
                         }
                         if (chip === "Flip") {
@@ -1239,7 +1448,7 @@ export function RobotTourGuide() {
         )}
       </AnimatePresence>
 
-      {/* Interactive 3D Robot Container */}
+      {/* Interactive 3D Robot / Expandable Crew Dance Stage */}
       <button
         type="button"
         onClick={() => {
@@ -1248,19 +1457,31 @@ export function RobotTourGuide() {
           soundManager.playClick();
         }}
         aria-label="Toggle robot tour guide"
-        className="pointer-events-auto relative w-[96px] h-[118px] sm:w-[126px] sm:h-[150px] rounded-2xl bg-gradient-to-b from-[#252830]/75 via-[#191B20]/80 to-[#101114]/90 border border-[#252830] backdrop-blur-md shadow-[0_14px_34px_rgba(0,0,0,0.5)] hover:border-[#B7E34B]/50 transition-all overflow-hidden group"
+        className={`pointer-events-auto relative rounded-2xl overflow-hidden group transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isSquadStageOpen
+            ? "w-[calc(100vw-32px)] max-w-[460px] h-[230px] sm:h-[268px] glass-card !border-[#B7E34B]/45 shadow-[0_18px_48px_rgba(0,0,0,0.55),0_0_32px_rgba(183,227,75,0.16)]"
+            : "w-[96px] h-[118px] sm:w-[126px] sm:h-[150px] glass-card hover:!border-[#B7E34B]/50"
+        }`}
       >
+        {isSquadStageOpen && (
+          <div className="pointer-events-none absolute top-2.5 left-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-[#101114]/80 border border-[#B7E34B]/30 px-2.5 py-0.5 text-[9.5px] font-mono uppercase tracking-wider text-[#B7E34B]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#35C982] animate-pulse" />
+            Crew Mode · Subject Three
+          </div>
+        )}
         {!reducedMotion ? (
           <Canvas
             camera={{ position: [0, 0.25, 4.6], fov: 40 }}
             dpr={[1, 1.5]}
             gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
           >
-            <hemisphereLight args={["#3a4252", "#0c0d10", 0.6]} />
+            <CameraRig isCrewStage={isSquadStageOpen} />
+            <hemisphereLight args={["#3a4252", "#0c0d10", 0.65]} />
             {/* Key light (cool white top-front-right) */}
             <directionalLight position={[4, 6, 5]} intensity={2.4} color="#f8fafc" />
-            {/* Muted electric-lime rim light tracing the obsidian silhouette */}
-            <pointLight position={[-2.5, 1.5, -2.8]} intensity={3.0} color="#b7e34b" />
+            {/* Muted electric-lime rim light tracing the obsidian silhouettes */}
+            <pointLight position={[-2.5, 1.5, -2.8]} intensity={3.2} color="#b7e34b" />
+            <pointLight position={[2.8, 1.5, -2.5]} intensity={isSquadStageOpen ? 2.8 : 0.8} color="#35c982" />
             {/* Subtle warm-silver fill bounce */}
             <directionalLight position={[-4, 1.5, 3]} intensity={1.0} color="#dbe4c8" />
             {/* Procedural studio softbox HDRI reflections for clearcoat obsidian chassis */}
@@ -1270,7 +1491,39 @@ export function RobotTourGuide() {
               <Lightformer intensity={2.0} position={[4.5, 0.6, -1.5]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 4.5, 1]} color="#b7e34b" />
               <Lightformer intensity={1.0} position={[0, -3.5, 2]} rotation={[-Math.PI / 2, 0, 0]} scale={[8, 6, 1]} color="#35c982" />
             </Environment>
-            <GlossyRobot pointerRef={pointerRef} action={botAction} isTourActive={isOpen} />
+
+            {/* Lead Bot (Center Front — Electric Lime signature accent) */}
+            <GlossyRobot
+              pointerRef={pointerRef}
+              action={botAction}
+              actionToken={actionToken}
+              isTourActive={isOpen}
+              slotPosition={isSquadStageOpen ? [0, -0.02, 0.28] : [0, -0.02, 0]}
+              targetScale={0.86}
+              accentColor="#b7e34b"
+              eyeColor="#d2f76a"
+              mouthColor="#35c982"
+            />
+
+            {/* Backup Street Dance Crew (V-formation pop-in with staggered Subject Three timing) */}
+            {showCrew &&
+              CREW_SPECS.map((spec) => (
+                <GlossyRobot
+                  key={spec.id}
+                  pointerRef={pointerRef}
+                  action={botAction === "dance" ? "dance" : "wave"}
+                  actionToken={actionToken}
+                  isTourActive={true}
+                  slotPosition={[spec.x, -0.02, spec.z]}
+                  targetScale={spec.scale}
+                  accentColor={spec.accentColor}
+                  eyeColor={spec.eyeColor}
+                  mouthColor={spec.mouthColor}
+                  danceDelay={spec.delay}
+                  isCrewMember={true}
+                  isExiting={isCrewExiting}
+                />
+              ))}
           </Canvas>
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-[#B7E34B]">

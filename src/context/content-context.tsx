@@ -63,7 +63,9 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
             personal: {
               ...defaultData.personal,
               ...fetched?.personal,
+              role: defaultData.personal.role,
               bio: defaultData.personal.bio,
+              availabilityStatus: defaultData.personal.availabilityStatus,
             },
             about: defaultData.about,
             skills: defaultData.skills,

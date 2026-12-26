@@ -182,7 +182,7 @@ export function HeroSection() {
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.2 }}
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#191B20] border border-[#252830] text-xs font-mono mb-8"
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-card text-xs font-mono mb-8"
             >
               <span className="w-2 h-2 rounded-full bg-[#35C982]" />
               <span className="text-[#cbd0dc]">{data.personal.availabilityStatus}</span>
@@ -285,10 +285,10 @@ export function HeroSection() {
             initial={{ opacity: 0, scale: 0.95, x: 50 }}
             animate={{ opacity: 1, scale: 1, x: 0 }}
             transition={{ duration: 1, delay: 0.4, type: "spring", stiffness: 100 }}
-            className="relative w-full aspect-square md:aspect-[4/3] lg:aspect-[4/5] xl:aspect-square rounded-2xl overflow-hidden bg-[#14161a] border border-[#252830] shadow-[0_24px_60px_rgba(0,0,0,0.45)] flex flex-col justify-between"
+            className="relative w-full aspect-square md:aspect-[4/3] lg:aspect-[4/5] xl:aspect-square rounded-2xl overflow-hidden glass-card flex flex-col justify-between"
           >
             {/* Top Bar (Interactive Mode Tabs) */}
-            <div className="relative z-30 p-3 sm:p-4 flex justify-between items-center bg-[#191B20] border-b border-[#252830]">
+            <div className="relative z-30 p-3 sm:p-4 flex justify-between items-center bg-[#191B20]/55 border-b border-white/[0.08] backdrop-blur-xl">
               <div className="flex gap-1.5 sm:gap-2">
                 <button
                   type="button"
@@ -324,7 +324,7 @@ export function HeroSection() {
 
             {/* Tab 1: Terminal Mode */}
             {activeTab === "terminal" && (
-              <div className="relative flex-1 p-4 sm:p-6 overflow-hidden flex flex-col justify-between bg-[#101114]">
+              <div className="relative flex-1 p-4 sm:p-6 overflow-hidden flex flex-col justify-between bg-[#101114]/45">
                 {/* Profile background subtle layer */}
                 <div className="absolute inset-0 z-0 pointer-events-none opacity-10">
                   <img src="/profile.jpg?v=2" alt="" className="w-full h-full object-cover object-[50%_25%] grayscale" />
