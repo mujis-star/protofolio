@@ -109,6 +109,15 @@ function localSmartReply(message: string): BotResponse {
     };
   }
 
+  if (/\b(your name|who are you|what are you|call you)\b/.test(q)) {
+    return {
+      reply: `I'm Nexus, Mujeeb's mini lab bot! I can guide you around the site, answer questions about his builds, or even do a quick dance.`,
+      mode: "local",
+      navigateTo: null,
+      action: "wave",
+    };
+  }
+
   if (/^(hi|hey|hello|yo|salam|namaste)\b/.test(q)) {
     return {
       reply: `Hey! I'm Mujeeb's mini bot. Ask me about his projects (like DiGiHub Print Portal, the 3D Lab Twin, or Telemetry 2.0), his skills, AI tools, or how to contact him.`,
@@ -119,7 +128,7 @@ function localSmartReply(message: string): BotResponse {
 
   if (/\b(synapse|byod|netwatch|digiagent|plugin|classroom|teacher|screenlock)\b/.test(q)) {
     return {
-      reply: `Synapse (v4.11.9.6) is Mujeeb's cross-platform Windows & Linux classroom/BYOD suite — featuring silent Lab & BYOD installers, key-based teacher auth, privacy ON/OFF toggles, a PowerShell auto-updater pushing 21 plugins, NetWatch monitoring across 40 endpoints, and Ubuntu AD/hardening scripts.`,
+      reply: `Synapse (v4.11.9.6) is Mujeeb's black-themed, Veyon-like cross-platform classroom monitoring & BYOD app — with a custom dark Qt UI theme, silent Windows/Linux Lab & BYOD installers, key-based teacher auth, privacy toggles, a PowerShell auto-updater pushing 21 plugins, NetWatch monitoring across 40 endpoints, and Ubuntu AD/hardening scripts.`,
       mode: "local",
       navigateTo: "projects",
     };
@@ -278,7 +287,7 @@ export async function POST(req: Request) {
         body: JSON.stringify({
           model,
           temperature: 0.55,
-          max_tokens: 200,
+          max_tokens: 600,
           messages: [
             { role: "system", content: systemPrompt },
             ...history.map((m) => ({
@@ -339,7 +348,7 @@ export async function POST(req: Request) {
         contents,
         generationConfig: {
           temperature: 0.45,
-          maxOutputTokens: 200,
+          maxOutputTokens: 600,
         },
       }),
     });

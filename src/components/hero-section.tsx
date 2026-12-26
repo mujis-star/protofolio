@@ -103,7 +103,7 @@ function InteractiveTerminal() {
         response = "System Uptime: 42 days, 14 hours, 18 min\nActive Sessions: 32 authenticated users\nMemory Usage: 4.8 GB / 16.0 GB (30%)\nStatus: ALL SERVICES HEALTHY";
         break;
       case "projects":
-        response = "Live Deployments:\n01 Synapse (v4.11.9.6): Cross-platform classroom, BYOD & NetWatch suite (40 nodes)\n02 DiGiHub Print Portal: print.digihub.net (Campus print & Canon iR2224 portal)\n03 DIGIHUB Computing Lab: lab.digihub.net (3D digital twin & 23-node telemetry)\n04 DIGIHUB Telemetry 2.0: watcher.digihub.net (pfSense DNS syslog & compliance)\n05 ITQAN Friends: itqan-friends.vercel.app (Next.js + Firebase)\n06 Lab Provisioning: Unattended batch installation suite\n07 FOG & NFS: Centralized network imaging & LVM storage";
+        response = "Live Deployments:\n01 Synapse (v4.11.9.6): Black-themed, Veyon-like classroom & BYOD app (40 nodes)\n02 DiGiHub Print Portal: print.digihub.net (Campus print & Canon iR2224 portal)\n03 DIGIHUB Computing Lab: lab.digihub.net (3D digital twin & 23-node telemetry)\n04 DIGIHUB Telemetry 2.0: watcher.digihub.net (pfSense DNS syslog & compliance)\n05 ITQAN Friends: itqan-friends.vercel.app (Next.js + Firebase)\n06 Lab Provisioning: Unattended batch installation suite\n07 FOG & NFS: Centralized network imaging & LVM storage";
         break;
       case "resume":
         response = "Opening verified resume: /resume.pdf";
