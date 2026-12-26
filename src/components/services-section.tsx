@@ -41,13 +41,13 @@ export function ServicesSection() {
           transition={{ duration: 0.8 }}
           className="text-center mb-16"
         >
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-xs font-mono text-blue-400 mb-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#191B20] border border-[#252830] text-xs font-mono text-[#B7E34B] mb-4">
             Product Capabilities
           </div>
-          <h2 className="text-4xl md:text-5xl font-bold tracking-tighter mb-4">
-            What I <span className="text-blue-500">Build.</span>
+          <h2 className="text-4xl md:text-5xl font-bold tracking-tighter mb-4 text-[#F2F4F8]">
+            What I <span className="text-[#B7E34B]">Build.</span>
           </h2>
-          <p className="text-lg text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto">
+          <p className="text-lg text-[#949AA8] max-w-2xl mx-auto">
             Focusing on digital applications that combine UI design excellence with scalable frontend code.
           </p>
         </motion.div>
@@ -62,22 +62,22 @@ export function ServicesSection() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-100px" }}
                 transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="group p-6 rounded-3xl bg-white/5 dark:bg-black/20 backdrop-blur-md border border-neutral-200 dark:border-white/10 hover:border-blue-500/30 transition-all duration-300 relative flex flex-col justify-between"
+                className="group p-6 rounded-2xl bg-[#191B20] border border-[#252830] hover:border-[#343944] transition-colors duration-300 relative flex flex-col justify-between"
               >
                 <div>
-                  <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center mb-6 text-blue-400">
-                    <Icon className="w-6 h-6" />
+                  <div className="w-11 h-11 rounded-xl bg-[#101114] border border-[#252830] flex items-center justify-center mb-6 text-[#B7E34B]">
+                    <Icon className="w-5 h-5" />
                   </div>
-                  <h3 className="text-xl font-bold text-white mb-3 group-hover:text-blue-400 transition-colors">
+                  <h3 className="text-lg font-bold text-[#F2F4F8] mb-2.5 group-hover:text-[#B7E34B] transition-colors">
                     {item.title}
                   </h3>
-                  <p className="text-sm text-neutral-400 leading-relaxed font-sans mb-6">
+                  <p className="text-sm text-[#949AA8] leading-relaxed font-sans mb-6">
                     {item.description}
                   </p>
                 </div>
 
-                <div className="pt-4 border-t border-white/10">
-                  <span className="text-[10px] font-mono text-neutral-500 uppercase tracking-wider">
+                <div className="pt-4 border-t border-[#252830]">
+                  <span className="text-[10px] font-mono text-[#7c8392] uppercase tracking-wider">
                     {item.tag}
                   </span>
                 </div>

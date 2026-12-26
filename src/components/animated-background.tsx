@@ -43,51 +43,49 @@ function CyberCore() {
       mesh2.current.position.x = THREE.MathUtils.lerp(mesh2.current.position.x, -15 + Math.sin(scrollY * 0.001) * 4, 0.05);
     }
 
-    // Dynamic Color Shifting based on scroll depth
+    // Restrained Graphite + Lime-Sage palette drift as user scrolls
     if (mat1.current) {
-      const hue1 = (0.6 + scrollY * 0.0001) % 1; // Starts blueish, shifts across spectrum
-      targetColor1.setHSL(hue1, 0.9, 0.6);
+      targetColor1.set("#b7e34b");
       mat1.current.color.lerp(targetColor1, 0.05);
-      mat1.current.emissive.lerp(targetColor1, 0.05);
+      mat1.current.emissive.lerp(new THREE.Color("#263018"), 0.05);
     }
 
     if (mat2.current) {
-      const hue2 = (0.5 + scrollY * 0.00015) % 1; // Starts cyan, shifts slightly faster
-      targetColor2.setHSL(hue2, 0.9, 0.5);
+      targetColor2.set("#35c982");
       mat2.current.color.lerp(targetColor2, 0.05);
-      mat2.current.emissive.lerp(targetColor2, 0.05);
+      mat2.current.emissive.lerp(new THREE.Color("#142820"), 0.05);
     }
   });
 
   return (
     <Float speed={2} rotationIntensity={0.45} floatIntensity={0.85}>
-      <TorusKnot ref={mesh1} args={[9, 1.5, 256, 32]} position={[14, 0, -22]}>
+      <TorusKnot ref={mesh1} args={[9, 1.5, 256, 32]} position={[14, 0, -24]}>
         <MeshDistortMaterial
           ref={mat1}
-          color="#3b82f6"
-          emissive="#6366f1"
-          emissiveIntensity={0.35}
+          color="#b7e34b"
+          emissive="#263018"
+          emissiveIntensity={0.22}
           wireframe
           transparent
-          opacity={0.2}
-          distort={0.28}
-          speed={1.5}
-          roughness={0.2}
-          metalness={0.9}
+          opacity={0.11}
+          distort={0.22}
+          speed={1.2}
+          roughness={0.35}
+          metalness={0.85}
         />
       </TorusKnot>
 
-      <TorusKnot ref={mesh2} args={[12, 0.5, 128, 32]} position={[-18, 12, -28]}>
+      <TorusKnot ref={mesh2} args={[12, 0.5, 128, 32]} position={[-18, 12, -30]}>
         <MeshDistortMaterial
           ref={mat2}
-          color="#0ea5e9"
-          emissive="#06b6d4"
-          emissiveIntensity={0.32}
+          color="#35c982"
+          emissive="#142820"
+          emissiveIntensity={0.18}
           wireframe
           transparent
-          opacity={0.18}
-          distort={0.16}
-          speed={1.2}
+          opacity={0.09}
+          distort={0.14}
+          speed={1.0}
         />
       </TorusKnot>
     </Float>
@@ -105,7 +103,7 @@ export function AnimatedBackground() {
     return (
       <div
         className="fixed inset-0 z-[-2]"
-        style={{ background: "radial-gradient(ellipse 100% 80% at 50% 0%, #1a2438 0%, #0f172a 55%, #0c1220 100%)" }}
+        style={{ background: "#101114" }}
       />
     );
   }
@@ -113,21 +111,21 @@ export function AnimatedBackground() {
   return (
     <div
       className="fixed inset-0 z-[-2] pointer-events-none"
-      style={{ background: "radial-gradient(ellipse 100% 80% at 50% 0%, #1a2438 0%, #0f172a 55%, #0c1220 100%)" }}
+      style={{ background: "radial-gradient(ellipse 90% 65% at 50% 0%, #16181e 0%, #101114 68%)" }}
     >
       <Canvas camera={{ position: [0, 0, 10], fov: 60 }} dpr={[1, 2]}>
         <ScrollCamera />
-        <ambientLight intensity={0.32} />
-        <directionalLight position={[10, 10, 5]} intensity={1.5} color="#93c5fd" />
-        <directionalLight position={[-10, -10, -5]} intensity={1.2} color="#22d3ee" />
+        <ambientLight intensity={0.28} />
+        <directionalLight position={[10, 10, 5]} intensity={1.1} color="#e5e8ef" />
+        <directionalLight position={[-10, -10, -5]} intensity={0.8} color="#b7e34b" />
         
         <CyberCore />
-        <Stars radius={100} depth={50} count={1800} factor={2.8} saturation={0.2} fade speed={1.1} />
+        <Stars radius={100} depth={50} count={1100} factor={2.2} saturation={0} fade speed={0.8} />
       </Canvas>
       
-      {/* Crisp subtle cobalt accent — zero milky haze */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_40%_at_75%_20%,rgba(59,130,246,0.08),transparent_65%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(8,12,22,0.55)_100%)] pointer-events-none" />
+      {/* Restrained editorial graphite top glow — crisp & zero neon wash */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_55%_35%_at_75%_18%,rgba(183,227,75,0.035),transparent_70%)] pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_50%,rgba(10,11,14,0.55)_100%)] pointer-events-none" />
     </div>
   );
 }

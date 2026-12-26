@@ -10,11 +10,11 @@ interface BotResponse {
   reply: string;
   mode: "gemini" | "openai" | "local";
   navigateTo?: string | null;
-  action?: "dance" | "wave" | "spin" | null;
+  action?: "dance" | "wave" | "spin" | "backflip" | "handstand" | null;
 }
 
 const VALID_SECTIONS = new Set(["about", "services", "skills", "projects", "experience", "contact"]);
-const VALID_ACTIONS = new Set(["dance", "wave", "spin"]);
+const VALID_ACTIONS = new Set(["dance", "wave", "spin", "backflip", "handstand"]);
 
 function buildSystemPrompt(): string {
   const projectSummary = content.projects
@@ -60,7 +60,7 @@ Experience:
 ${expSummary}
 
 If the user clearly wants to jump to a section, end your reply with [[NAV:section_id]] where section_id is one of: about, services, skills, projects, experience, contact.
-If the user asks you to dance, wave, or spin, respond playfully and end with [[ACTION:dance]], [[ACTION:wave]], or [[ACTION:spin]].`;
+If the user asks you to dance, wave, spin, flip/backflip, or handstand, respond playfully and end with [[ACTION:dance]], [[ACTION:wave]], [[ACTION:spin]], [[ACTION:backflip]], or [[ACTION:handstand]].`;
 }
 
 function detectNavigationTarget(text: string): string | null {
@@ -82,7 +82,25 @@ function localSmartReply(message: string): BotResponse {
   const q = message.toLowerCase().trim();
   const nav = detectNavigationTarget(q);
 
-  if (/\b(dance|boogie|groove|vibe|party|moves)\b/.test(q)) {
+  if (/\b(backflip|flip|acrobat|somersault|jump)\b/.test(q)) {
+    return {
+      reply: `Watch this! *executing aerial backflip sequence*`,
+      mode: "local",
+      navigateTo: null,
+      action: "backflip",
+    };
+  }
+
+  if (/\b(handstand|upside down|invert)\b/.test(q)) {
+    return {
+      reply: `Engaging gyroscopes... *holding inverted handstand*`,
+      mode: "local",
+      navigateTo: null,
+      action: "handstand",
+    };
+  }
+
+  if (/\b(dance|boogie|groove|vibe|party|moves|subject three|kemusan)\b/.test(q)) {
     return {
       reply: `Watch this! *initiating tiny lab-bot dance protocol*`,
       mode: "local",
@@ -234,17 +252,17 @@ function localSmartReply(message: string): BotResponse {
 function parseDirectives(text: string): {
   cleanReply: string;
   navigateTo: string | null;
-  action: "dance" | "wave" | "spin" | null;
+  action: "dance" | "wave" | "spin" | "backflip" | "handstand" | null;
 } {
   const navMatch = text.match(/\[\[NAV:([a-z]+)\]\]/i);
   const navCandidate = navMatch ? navMatch[1].toLowerCase() : null;
-  const navigateTo = navCandidate && VALID_SECTIONS.has(navCandidate) ? navCandidate : null;
+  const navigateTo = navCandidate && VALID_SECTIONS.has(navCandidate) ? candidateToSection(navCandidate) : null;
 
   const actionMatch = text.match(/\[\[ACTION:([a-z]+)\]\]/i);
   const actionCandidate = actionMatch ? actionMatch[1].toLowerCase() : null;
   const action =
     actionCandidate && VALID_ACTIONS.has(actionCandidate)
-      ? (actionCandidate as "dance" | "wave" | "spin")
+      ? (actionCandidate as "dance" | "wave" | "spin" | "backflip" | "handstand")
       : null;
 
   const cleanReply = text
@@ -252,6 +270,10 @@ function parseDirectives(text: string): {
     .replace(/\[\[ACTION:[a-z]+\]\]/gi, "")
     .trim();
   return { cleanReply, navigateTo, action };
+}
+
+function candidateToSection(candidate: string): string | null {
+  return VALID_SECTIONS.has(candidate) ? candidate : null;
 }
 
 export async function POST(req: Request) {
@@ -287,7 +309,7 @@ export async function POST(req: Request) {
         body: JSON.stringify({
           model,
           temperature: 0.55,
-          max_tokens: 600,
+          max_tokens: 1500,
           messages: [
             { role: "system", content: systemPrompt },
             ...history.map((m) => ({

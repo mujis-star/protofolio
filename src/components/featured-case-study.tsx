@@ -10,18 +10,15 @@ export function FeaturedCaseStudy() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-100px" }}
       transition={{ duration: 0.8 }}
-      className="mb-20 rounded-3xl bg-neutral-900/40 border border-white/10 p-6 sm:p-10 backdrop-blur-xl relative overflow-hidden group shadow-[0_0_40px_rgba(0,0,0,0.2)]"
+      className="mb-16 rounded-2xl bg-[#191B20] border border-[#252830] p-6 sm:p-9 relative overflow-hidden"
     >
-      {/* Background Glow Overlay - Toned down */}
-      <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/5 rounded-full blur-3xl pointer-events-none transition-all duration-700" />
-
       {/* Top Banner Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-8 pb-6 border-b border-white/10 relative z-10">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-8 pb-5 border-b border-[#252830] relative z-10">
         <div className="flex items-center gap-3">
-          <span className="px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5">
+          <span className="px-3 py-1 rounded-full bg-[#101114] text-[#B7E34B] border border-[#B7E34B]/30 text-xs font-mono font-semibold uppercase tracking-wider flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" /> Flagship Case Study
           </span>
-          <span className="text-xs font-mono text-neutral-400">Next.js • Firebase • Full Stack</span>
+          <span className="text-xs font-mono text-[#949AA8]">Next.js • Firebase • Full Stack</span>
         </div>
 
         <div className="flex items-center gap-3">
@@ -29,7 +26,7 @@ export function FeaturedCaseStudy() {
             href="https://github.com/mujis-star/itqan-friends"
             target="_blank"
             rel="noopener noreferrer"
-            className="p-2.5 rounded-full border border-white/10 bg-white/5 hover:bg-white/10 hover:text-white transition-colors text-neutral-300"
+            className="p-2.5 rounded-full border border-[#252830] bg-[#101114] hover:border-[#3a404d] hover:text-[#F2F4F8] transition-colors text-[#949AA8]"
             title="GitHub Repository"
           >
             <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -40,7 +37,7 @@ export function FeaturedCaseStudy() {
             href="https://itqan-friends.vercel.app"
             target="_blank"
             rel="noopener noreferrer"
-            className="px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-2 transition-all shadow-[0_0_15px_rgba(37,99,235,0.3)]"
+            className="px-5 py-2.5 rounded-full bg-[#B7E34B] hover:bg-[#c5ec63] text-[#101114] font-bold text-xs flex items-center gap-2 transition-colors"
           >
             Live Demo <ArrowUpRight className="w-4 h-4" />
           </a>
@@ -48,96 +45,84 @@ export function FeaturedCaseStudy() {
       </div>
 
       {/* Title & Tagline */}
-      <div className="mb-10 relative z-10">
-        <h3 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight mb-3">
+      <div className="mb-8 relative z-10">
+        <h3 className="text-3xl sm:text-4xl font-bold text-[#F2F4F8] tracking-tight mb-3">
           ITQAN Friends Portal
         </h3>
-        <p className="text-lg text-neutral-300 max-w-2xl font-medium">
+        <p className="text-base text-[#949AA8] max-w-2xl">
           A scalable community management platform with secure authentication, admin controls, and cloud-synced PDF archiving.
         </p>
       </div>
 
       {/* Architecture Diagram */}
-      <div className="mb-10 p-5 rounded-2xl bg-black/40 border border-white/10 relative z-10">
-        <h4 className="text-sm font-bold text-white uppercase tracking-wider font-mono mb-4 flex items-center gap-2">
-          <Layers className="w-4 h-4 text-cyan-400" /> Architecture
+      <div className="mb-8 p-5 rounded-xl bg-[#101114] border border-[#252830] relative z-10">
+        <h4 className="text-xs font-bold text-[#F2F4F8] uppercase tracking-wider font-mono mb-4 flex items-center gap-2">
+          <Layers className="w-4 h-4 text-[#B7E34B]" /> Architecture
         </h4>
-        <div className="font-mono text-xs sm:text-sm text-neutral-300 flex flex-col gap-2 opacity-80">
-          <div className="flex items-center gap-4">
-            <span className="bg-blue-500/20 px-3 py-1 rounded border border-blue-500/30">Next.js Client</span>
-            <span>→</span>
-            <span className="bg-orange-500/20 px-3 py-1 rounded border border-orange-500/30">Firebase Auth</span>
+        <div className="font-mono text-xs sm:text-sm text-[#cbd0dc] flex flex-col gap-2">
+          <div className="flex items-center gap-3 flex-wrap">
+            <span className="bg-[#191B20] px-3 py-1 rounded-md border border-[#252830]">Next.js Client</span>
+            <span className="text-[#949AA8]">→</span>
+            <span className="bg-[#191B20] px-3 py-1 rounded-md border border-[#252830]">Firebase Auth</span>
           </div>
-          <div className="flex items-center gap-4 ml-8 border-l border-neutral-700 pl-4 py-2">
-            <span>↳</span>
-            <span className="bg-yellow-500/20 px-3 py-1 rounded border border-yellow-500/30">Firestore DB</span>
-            <span>↔</span>
-            <span className="bg-green-500/20 px-3 py-1 rounded border border-green-500/30">Google Drive API</span>
+          <div className="flex items-center gap-3 flex-wrap ml-6 border-l border-[#252830] pl-4 py-1.5">
+            <span className="text-[#949AA8]">↳</span>
+            <span className="bg-[#191B20] px-3 py-1 rounded-md border border-[#252830]">Firestore DB</span>
+            <span className="text-[#949AA8]">↔</span>
+            <span className="bg-[#191B20] px-3 py-1 rounded-md border border-[#252830] text-[#35C982]">Google Drive API</span>
           </div>
-          <div className="flex items-center gap-4 ml-16 border-l border-neutral-700 pl-4 py-2">
-            <span>↳</span>
-            <span className="bg-purple-500/20 px-3 py-1 rounded border border-purple-500/30">Admin Dashboard</span>
+          <div className="flex items-center gap-3 ml-12 border-l border-[#252830] pl-4 py-1.5">
+            <span className="text-[#949AA8]">↳</span>
+            <span className="bg-[#191B20] px-3 py-1 rounded-md border border-[#252830] text-[#B7E34B]">Admin Dashboard</span>
           </div>
         </div>
-        <p className="text-xs sm:text-sm text-neutral-400 mt-6 leading-relaxed">
+        <p className="text-xs sm:text-sm text-[#949AA8] mt-5 leading-relaxed">
           Authentication is managed through Firebase Authentication. User metadata and role permissions are stored in Firestore, while PDFs and large media assets are uploaded to Google Drive to reduce storage costs and avoid Firebase Storage limitations. This architecture keeps authentication, metadata, and file storage separated for easier maintenance and scalability.
         </p>
       </div>
 
       {/* Case Study Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 relative z-10">
-        {/* Problem */}
-        <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex flex-col justify-between">
-          <div>
-            <div className="w-9 h-9 rounded-xl bg-red-500/10 text-red-400 flex items-center justify-center mb-3">
-              <ShieldAlert className="w-5 h-5" />
-            </div>
-            <h4 className="text-sm font-bold text-white uppercase tracking-wider font-mono mb-2">01. Problem</h4>
-            <p className="text-xs text-neutral-400 leading-relaxed">
-              The community lacked a centralized, secure platform to share resources, manage members, and host a digital PDF library.
-            </p>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 relative z-10">
+        <div className="p-5 rounded-xl bg-[#101114] border border-[#252830]">
+          <div className="w-9 h-9 rounded-lg bg-[#191B20] border border-[#252830] text-[#949AA8] flex items-center justify-center mb-3">
+            <ShieldAlert className="w-4 h-4" />
           </div>
+          <h4 className="text-xs font-bold text-[#F2F4F8] uppercase tracking-wider font-mono mb-2">01. Problem</h4>
+          <p className="text-xs text-[#949AA8] leading-relaxed">
+            The community lacked a centralized, secure platform to share resources, manage members, and host a digital PDF library.
+          </p>
         </div>
 
-        {/* Research */}
-        <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex flex-col justify-between">
-          <div>
-            <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center mb-3">
-              <BookOpen className="w-5 h-5" />
-            </div>
-            <h4 className="text-sm font-bold text-white uppercase tracking-wider font-mono mb-2">02. Research</h4>
-            <p className="text-xs text-neutral-400 leading-relaxed">
-              Evaluated scalable storage solutions and authentication providers, prioritizing security, minimal latency, and developer velocity.
-            </p>
+        <div className="p-5 rounded-xl bg-[#101114] border border-[#252830]">
+          <div className="w-9 h-9 rounded-lg bg-[#191B20] border border-[#252830] text-[#949AA8] flex items-center justify-center mb-3">
+            <BookOpen className="w-4 h-4" />
           </div>
+          <h4 className="text-xs font-bold text-[#F2F4F8] uppercase tracking-wider font-mono mb-2">02. Research</h4>
+          <p className="text-xs text-[#949AA8] leading-relaxed">
+            Evaluated scalable storage solutions and authentication providers, prioritizing security, minimal latency, and developer velocity.
+          </p>
         </div>
 
-        {/* Challenges */}
-        <div className="p-5 rounded-2xl bg-white/5 border border-white/10 flex flex-col justify-between">
-          <div>
-            <div className="w-9 h-9 rounded-xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center mb-3">
-              <Layers className="w-5 h-5" />
-            </div>
-            <h4 className="text-sm font-bold text-white uppercase tracking-wider font-mono mb-2">03. Challenges</h4>
-            <p className="text-xs text-neutral-400 leading-relaxed">
-              Designing role-based access control (RBAC) securely on the client-side while managing seamless Google Drive API limits.
-            </p>
+        <div className="p-5 rounded-xl bg-[#101114] border border-[#252830]">
+          <div className="w-9 h-9 rounded-lg bg-[#191B20] border border-[#252830] text-[#949AA8] flex items-center justify-center mb-3">
+            <Layers className="w-4 h-4" />
           </div>
+          <h4 className="text-xs font-bold text-[#F2F4F8] uppercase tracking-wider font-mono mb-2">03. Challenges</h4>
+          <p className="text-xs text-[#949AA8] leading-relaxed">
+            Designing role-based access control (RBAC) securely on the client-side while managing seamless Google Drive API limits.
+          </p>
         </div>
 
-        {/* Results */}
-        <div className="p-5 rounded-2xl bg-blue-500/5 border border-blue-500/20 flex flex-col justify-between">
-          <div>
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-3">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
-            <h4 className="text-sm font-bold text-white uppercase tracking-wider font-mono mb-2">04. Results</h4>
-            <ul className="text-xs text-neutral-300 space-y-1 font-mono">
-              <li>⚡ Sub-1s page loads</li>
-              <li>🛡️ Secure admin controls</li>
-              <li>📁 Automated PDF syncing</li>
-            </ul>
+        <div className="p-5 rounded-xl bg-[#101114] border border-[#35C982]/30">
+          <div className="w-9 h-9 rounded-lg bg-[#35C982]/10 border border-[#35C982]/25 text-[#35C982] flex items-center justify-center mb-3">
+            <CheckCircle2 className="w-4 h-4" />
           </div>
+          <h4 className="text-xs font-bold text-[#F2F4F8] uppercase tracking-wider font-mono mb-2">04. Results</h4>
+          <ul className="text-xs text-[#cbd0dc] space-y-1 font-mono">
+            <li>Sub-1s page loads</li>
+            <li>Secure admin controls</li>
+            <li>Automated PDF syncing</li>
+          </ul>
         </div>
       </div>
     </motion.div>

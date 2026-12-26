@@ -45,16 +45,14 @@ function parseRgbString(value: string): { rgb: RGB; alpha: number } | null {
 }
 
 /**
- * Computes the same scroll-driven cobalt -> cyan -> violet hues as AnimatedBackground
- * so the cursor and fluid mist always match the live background palette.
+ * Graphite + Electric Lime palette matching the refined engineering theme,
+ * shifting gently toward hovered accent colors when over interactive elements.
  */
 function getScrollPalette(): { primary: RGB; secondary: RGB } {
-  const scrollY = typeof window !== "undefined" ? window.scrollY : 0;
-  const hue1 = (0.6 + scrollY * 0.0001) % 1;
-  const hue2 = (0.5 + scrollY * 0.00015) % 1;
+  // #B7E34B (Electric Lime) + #35C982 (Success Emerald)
   return {
-    primary: hslToRgb(hue1, 0.85, 0.62),
-    secondary: hslToRgb(hue2, 0.88, 0.56),
+    primary: [0.718, 0.89, 0.294],
+    secondary: [0.208, 0.788, 0.51],
   };
 }
 
@@ -109,8 +107,8 @@ export function CustomCursor() {
 
   // Shared live color palette (updated smoothly at 60fps with zero React re-renders)
   const paletteRef = useRef<CursorPalette>({
-    primary: hslToRgb(0.6, 0.85, 0.62), // cobalt blue matching hero
-    secondary: hslToRgb(0.5, 0.88, 0.56), // electric cyan matching hero
+    primary: [0.718, 0.89, 0.294], // muted electric lime #B7E34B
+    secondary: [0.208, 0.788, 0.51], // success emerald #35C982
     isDark: true,
   });
 

@@ -91,18 +91,18 @@ export function Navigation() {
         initial={{ y: -100, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        className={`fixed top-4 sm:top-6 left-0 right-0 mx-auto z-50 w-[95%] max-w-6xl transition-all duration-300 rounded-full border border-white/10 ${
+        className={`fixed top-4 sm:top-6 left-0 right-0 mx-auto z-50 w-[95%] max-w-6xl transition-all duration-300 rounded-full border border-[#252830] ${
           scrolled || mobileMenuOpen
-            ? "bg-black/80 backdrop-blur-xl shadow-[0_10px_30px_rgba(0,0,0,0.8)]"
-            : "bg-black/40 backdrop-blur-md shadow-[0_5px_20px_rgba(0,0,0,0.5)]"
+            ? "bg-[#14161a]/92 backdrop-blur-xl shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
+            : "bg-[#191B20]/75 backdrop-blur-md shadow-[0_6px_20px_rgba(0,0,0,0.28)]"
         }`}
       >
         <div className="px-5 sm:px-8 h-14 sm:h-16 flex items-center justify-between relative">
           <Link 
             href="/" 
-            className="text-lg sm:text-xl font-bold tracking-widest text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.3)] uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+            className="text-lg sm:text-xl font-bold tracking-widest text-[#F2F4F8] uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7E34B] rounded"
           >
-            MUJEEB<span className="text-cyan-400">.</span>
+            MUJEEB<span className="text-[#B7E34B]">.</span>
           </Link>
 
           {/* Desktop Links */}
@@ -115,15 +115,15 @@ export function Navigation() {
                   key={link.name}
                   href={link.href}
                   onClick={(e) => handleScrollTo(e, targetId)}
-                  className={`text-sm font-medium transition-colors relative py-2 px-1 flex items-center min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:rounded ${
-                    isActive ? "text-cyan-400 font-bold" : "text-neutral-300 hover:text-white"
+                  className={`text-sm font-medium transition-colors relative py-2 px-1 flex items-center min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7E34B] focus-visible:rounded ${
+                    isActive ? "text-[#B7E34B] font-semibold" : "text-[#949AA8] hover:text-[#F2F4F8]"
                   }`}
                 >
                   {link.name}
                   {isActive && (
                     <motion.div
                       layoutId="active-pill"
-                      className="absolute -bottom-1 left-0 right-0 h-[2px] bg-cyan-400 rounded-full shadow-[0_0_8px_rgba(34,211,238,0.8)]"
+                      className="absolute -bottom-1 left-0 right-0 h-[2px] bg-[#B7E34B] rounded-full"
                     />
                   )}
                 </a>
@@ -138,26 +138,26 @@ export function Navigation() {
               onClick={toggleSound}
               aria-label={soundEnabled ? "Mute interactive audio" : "Enable interactive audio"}
               title={soundEnabled ? "Sound Effects Active (Click to Mute)" : "Enable Mechanical Keystrokes & Audio"}
-              className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-mono font-bold transition-all duration-300 border ${
+              className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-mono font-medium transition-all duration-300 border ${
                 soundEnabled
-                  ? "bg-cyan-500/10 border-cyan-400/50 text-cyan-300 shadow-[0_0_10px_rgba(6,182,212,0.3)]"
-                  : "bg-white/5 border-white/10 text-neutral-400 hover:text-white hover:bg-white/10"
+                  ? "bg-[#35C982]/10 border-[#35C982]/40 text-[#35C982]"
+                  : "bg-[#191B20] border-[#252830] text-[#949AA8] hover:text-[#F2F4F8] hover:border-[#343944]"
               }`}
             >
-              {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-cyan-400" /> : <VolumeX className="w-3.5 h-3.5" />}
+              {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-[#35C982]" /> : <VolumeX className="w-3.5 h-3.5" />}
               <span>{soundEnabled ? "SFX ON" : "SFX"}</span>
             </button>
             <Link
               href="#contact"
               onClick={(e) => handleScrollTo(e, "contact")}
-              className="inline-flex h-9 items-center justify-center rounded-full bg-blue-600 px-5 text-xs font-bold text-white transition-all duration-300 hover:bg-blue-500 hover:shadow-[0_0_15px_rgba(59,130,246,0.4)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+              className="inline-flex h-9 items-center justify-center rounded-full bg-[#B7E34B] px-5 text-xs font-bold text-[#101114] transition-all duration-200 hover:bg-[#c5ec63] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7E34B]"
             >
               Let's Talk
             </Link>
             <a
               href="/resume.pdf"
               download
-              className="inline-flex h-9 items-center justify-center rounded-full border border-white/20 bg-white/5 px-5 text-xs font-bold text-white transition-all duration-300 hover:bg-white/10 hover:border-white/40 hover:shadow-[0_0_15px_rgba(255,255,255,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="inline-flex h-9 items-center justify-center rounded-full border border-[#252830] bg-[#191B20] px-5 text-xs font-semibold text-[#F2F4F8] transition-all duration-200 hover:border-[#3a404d] hover:bg-[#1f2229] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7E34B]"
             >
               Resume
             </a>

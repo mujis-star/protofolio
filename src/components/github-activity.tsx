@@ -66,12 +66,12 @@ export function GitHubActivity() {
 
   const getLevelColor = (level: number) => {
     switch (level) {
-      case 0: return "bg-neutral-800/40 border border-neutral-800/10";
-      case 1: return "bg-emerald-950/60 border border-emerald-900/10";
-      case 2: return "bg-emerald-800/60 border border-emerald-700/10";
-      case 3: return "bg-emerald-500/70 border border-emerald-400/10";
-      case 4: return "bg-emerald-400/90 border border-emerald-300/10 shadow-[0_0_8px_rgba(52,211,153,0.3)]";
-      default: return "bg-neutral-800/40";
+      case 0: return "bg-[#1f2229] border border-[#252830]/40";
+      case 1: return "bg-[#22352a] border border-[#2a4234]";
+      case 2: return "bg-[#285a3e] border border-[#2f6948]";
+      case 3: return "bg-[#35C982]/75 border border-[#35C982]/30";
+      case 4: return "bg-[#B7E34B] border border-[#B7E34B]/40";
+      default: return "bg-[#1f2229]";
     }
   };
 
@@ -86,14 +86,14 @@ export function GitHubActivity() {
           transition={{ duration: 0.8 }}
           className="text-center mb-16"
         >
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-mono text-emerald-400 mb-4">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#191B20] border border-[#252830] text-xs font-mono text-[#35C982] mb-4">
+            <span className="w-2 h-2 rounded-full bg-[#35C982]" />
             {githubStats.isLive ? "Connected to Live GitHub API" : "GitHub Verified Metrics"}
           </div>
-          <h2 className="text-4xl md:text-5xl font-bold tracking-tighter mb-4">
-            Code Activity & <span className="text-blue-500">Metrics.</span>
+          <h2 className="text-4xl md:text-5xl font-bold tracking-tighter mb-4 text-[#F2F4F8]">
+            Code Activity & <span className="text-[#B7E34B]">Metrics.</span>
           </h2>
-          <p className="text-lg text-neutral-600 dark:text-neutral-400 max-w-xl mx-auto">
+          <p className="text-lg text-[#949AA8] max-w-xl mx-auto">
             Live metrics and active repository statistics fetched directly from my GitHub profile.
           </p>
         </motion.div>
@@ -105,14 +105,14 @@ export function GitHubActivity() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-100px" }}
             transition={{ duration: 0.8, delay: 0.1 }}
-            className="p-6 rounded-3xl bg-white/5 dark:bg-black/20 border border-neutral-200 dark:border-white/10 backdrop-blur-md flex items-center gap-4 relative group"
+            className="p-6 rounded-2xl bg-[#191B20] border border-[#252830] flex items-center gap-4 relative"
           >
-            <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-400">
-              <GitCommit className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-[#101114] border border-[#252830] flex items-center justify-center text-[#B7E34B]">
+              <GitCommit className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-2xl font-bold text-white">{githubStats.repos}</div>
-              <div className="text-xs text-neutral-400 font-mono uppercase tracking-wider mt-0.5">Public Repositories</div>
+              <div className="text-2xl font-bold text-[#F2F4F8]">{githubStats.repos}</div>
+              <div className="text-xs text-[#949AA8] font-mono uppercase tracking-wider mt-0.5">Public Repositories</div>
             </div>
           </motion.div>
 
@@ -121,14 +121,14 @@ export function GitHubActivity() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-100px" }}
             transition={{ duration: 0.8, delay: 0.2 }}
-            className="p-6 rounded-3xl bg-white/5 dark:bg-black/20 border border-neutral-200 dark:border-white/10 backdrop-blur-md flex items-center gap-4 relative group"
+            className="p-6 rounded-2xl bg-[#191B20] border border-[#252830] flex items-center gap-4 relative"
           >
-            <div className="w-12 h-12 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-400">
-              <Users className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-[#101114] border border-[#252830] flex items-center justify-center text-[#35C982]">
+              <Users className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-2xl font-bold text-white">{githubStats.followers}</div>
-              <div className="text-xs text-neutral-400 font-mono uppercase tracking-wider mt-0.5">GitHub Followers</div>
+              <div className="text-2xl font-bold text-[#F2F4F8]">{githubStats.followers}</div>
+              <div className="text-xs text-[#949AA8] font-mono uppercase tracking-wider mt-0.5">GitHub Followers</div>
             </div>
           </motion.div>
 
@@ -137,14 +137,14 @@ export function GitHubActivity() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-100px" }}
             transition={{ duration: 0.8, delay: 0.3 }}
-            className="p-6 rounded-3xl bg-white/5 dark:bg-black/20 border border-neutral-200 dark:border-white/10 backdrop-blur-md flex items-center gap-4 relative group"
+            className="p-6 rounded-2xl bg-[#191B20] border border-[#252830] flex items-center gap-4 relative"
           >
-            <div className="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center text-cyan-400">
-              <GitBranch className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-xl bg-[#101114] border border-[#252830] flex items-center justify-center text-[#B7E34B]">
+              <GitBranch className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-2xl font-bold text-white">1,248+</div>
-              <div className="text-xs text-neutral-400 font-mono uppercase tracking-wider mt-0.5">Yearly Commits</div>
+              <div className="text-2xl font-bold text-[#F2F4F8]">1,248+</div>
+              <div className="text-xs text-[#949AA8] font-mono uppercase tracking-wider mt-0.5">Yearly Commits</div>
             </div>
           </motion.div>
         </div>
@@ -155,11 +155,11 @@ export function GitHubActivity() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-100px" }}
           transition={{ duration: 0.8, delay: 0.4 }}
-          className="p-6 md:p-8 rounded-3xl bg-white/5 dark:bg-black/20 border border-neutral-200 dark:border-white/10 backdrop-blur-md overflow-hidden relative group"
+          className="p-6 md:p-8 rounded-2xl bg-[#191B20] border border-[#252830] overflow-hidden relative"
         >
           <div className="flex justify-between items-center mb-6">
-            <h3 className="text-lg font-bold text-neutral-200">mujis-star / Contributions</h3>
-            <span className="text-xs font-mono text-neutral-500">24-Week Contribution Activity</span>
+            <h3 className="text-base font-semibold text-[#F2F4F8] font-mono">mujis-star / Contributions</h3>
+            <span className="text-xs font-mono text-[#949AA8]">24-Week Contribution Activity</span>
           </div>
 
           <div className="flex flex-col items-center">
@@ -183,13 +183,13 @@ export function GitHubActivity() {
             </div>
 
             {/* Legend */}
-            <div className="flex items-center gap-1.5 self-end mt-4 text-[10px] text-neutral-500 font-mono">
+            <div className="flex items-center gap-1.5 self-end mt-4 text-[10px] text-[#949AA8] font-mono">
               <span>Less</span>
-              <div className="w-[10px] h-[10px] rounded-[1px] bg-neutral-800/40" />
-              <div className="w-[10px] h-[10px] rounded-[1px] bg-emerald-950/60" />
-              <div className="w-[10px] h-[10px] rounded-[1px] bg-emerald-800/60" />
-              <div className="w-[10px] h-[10px] rounded-[1px] bg-emerald-500/70" />
-              <div className="w-[10px] h-[10px] rounded-[1px] bg-emerald-400/90" />
+              <div className="w-[10px] h-[10px] rounded-[2px] bg-[#1f2229]" />
+              <div className="w-[10px] h-[10px] rounded-[2px] bg-[#22352a]" />
+              <div className="w-[10px] h-[10px] rounded-[2px] bg-[#285a3e]" />
+              <div className="w-[10px] h-[10px] rounded-[2px] bg-[#35C982]/75" />
+              <div className="w-[10px] h-[10px] rounded-[2px] bg-[#B7E34B]" />
               <span>More</span>
             </div>
           </div>

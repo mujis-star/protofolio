@@ -51,10 +51,10 @@ export function LoadingScreen({ onComplete }: { onComplete: () => void }) {
         <motion.div
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, scale: 1.1, filter: "blur(10px)", transition: { duration: 0.8, ease: "easeInOut" } }}
-          className="fixed inset-0 z-[1000] flex flex-col items-center justify-center bg-[#030712] font-mono"
+          className="fixed inset-0 z-[1000] flex flex-col items-center justify-center bg-[#101114] font-mono"
         >
           {/* Subtle Grid Background */}
-          <div className="absolute inset-0 bg-[linear-gradient(rgba(34,211,238,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(34,211,238,0.03)_1px,transparent_1px)] bg-[size:40px_40px]" />
+          <div className="absolute inset-0 bg-[linear-gradient(rgba(183,227,75,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(183,227,75,0.025)_1px,transparent_1px)] bg-[size:40px_40px]" />
 
           <div className="relative flex flex-col items-center max-w-md w-full px-6">
             {/* Unique Hexagon Loader */}
@@ -64,7 +64,7 @@ export function LoadingScreen({ onComplete }: { onComplete: () => void }) {
                 transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
                 className="absolute inset-0"
               >
-                <svg viewBox="0 0 100 100" className="w-full h-full fill-transparent stroke-blue-500 stroke-[1]">
+                <svg viewBox="0 0 100 100" className="w-full h-full fill-transparent stroke-[#252830] stroke-[1.5]">
                   <polygon points="50,5 90,27.5 90,72.5 50,95 10,72.5 10,27.5" />
                 </svg>
               </motion.div>
@@ -73,49 +73,49 @@ export function LoadingScreen({ onComplete }: { onComplete: () => void }) {
                 transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
                 className="absolute inset-2"
               >
-                <svg viewBox="0 0 100 100" className="w-full h-full fill-transparent stroke-cyan-400 stroke-[2]" strokeDasharray="20 10">
+                <svg viewBox="0 0 100 100" className="w-full h-full fill-transparent stroke-[#B7E34B] stroke-[2]" strokeDasharray="20 10">
                   <polygon points="50,5 90,27.5 90,72.5 50,95 10,72.5 10,27.5" />
                 </svg>
               </motion.div>
               <div className="absolute inset-0 flex items-center justify-center">
-                <span className="text-sm font-bold text-white tracking-tighter">
-                  MUJEEB<span className="text-cyan-400">.</span>
+                <span className="text-sm font-bold text-[#F2F4F8] tracking-tighter">
+                  MUJEEB<span className="text-[#B7E34B]">.</span>
                 </span>
               </div>
             </div>
 
             {/* Terminal Boot Sequence */}
-            <div className="w-full bg-black/40 border border-blue-500/20 rounded-lg p-4 backdrop-blur-sm mb-6">
-              <div className="flex items-center gap-2 mb-3 border-b border-blue-500/20 pb-2">
-                <div className="w-2 h-2 rounded-full bg-red-500" />
-                <div className="w-2 h-2 rounded-full bg-yellow-500" />
-                <div className="w-2 h-2 rounded-full bg-green-500" />
-                <span className="text-[10px] text-blue-400/60 ml-2">sys_boot.exe</span>
+            <div className="w-full bg-[#191B20] border border-[#252830] rounded-xl p-4 mb-6">
+              <div className="flex items-center gap-2 mb-3 border-b border-[#252830] pb-2">
+                <div className="w-2 h-2 rounded-full bg-neutral-600" />
+                <div className="w-2 h-2 rounded-full bg-neutral-500" />
+                <div className="w-2 h-2 rounded-full bg-[#35C982]" />
+                <span className="text-[10px] text-[#949AA8] ml-2">sys_boot.sh</span>
               </div>
-              <div className="text-xs text-cyan-400/80 space-y-1">
+              <div className="text-xs text-[#35C982]/90 space-y-1">
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>{">"} INITIALIZING PFSENSE GATEWAY & RADIUS AUTH...</motion.div>
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }}>{">"} MOUNTING NFS POOLS & EXTENDING LVM STORAGE...</motion.div>
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4 }}>{">"} SYNCHRONIZING SAMBA AD DIRECTORY & VEYON FLEET...</motion.div>
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.0 }} className="text-emerald-400">{">"} LAB ENVIRONMENT ONLINE. WELCOME MUJEEB.</motion.div>
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.0 }} className="text-[#B7E34B]">{">"} LAB ENVIRONMENT ONLINE. WELCOME MUJEEB.</motion.div>
               </div>
             </div>
 
-            {/* Segmented Cyber Progress Bar */}
-            <div className="w-full flex gap-1 h-1.5 mb-4">
+            {/* Segmented Progress Bar */}
+            <div className="w-full flex gap-1 h-1 mb-4">
               {[...Array(20)].map((_, i) => (
                 <motion.div
                   key={i}
-                  initial={{ opacity: 0.2 }}
+                  initial={{ opacity: 0.15 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: i * 0.1 }}
-                  className="flex-1 bg-cyan-400 rounded-sm shadow-[0_0_5px_rgba(34,211,238,0.5)]"
+                  className="flex-1 bg-[#B7E34B] rounded-sm"
                 />
               ))}
             </div>
 
             <button
               onClick={handleSkip}
-              className="text-[10px] text-neutral-500 hover:text-cyan-400 font-mono tracking-widest uppercase transition-colors py-1 px-3 rounded border border-white/5 hover:border-cyan-500/30 cursor-pointer"
+              className="text-[10px] text-[#949AA8] hover:text-[#B7E34B] font-mono tracking-widest uppercase transition-colors py-1.5 px-3 rounded-lg border border-[#252830] hover:border-[#B7E34B]/40 cursor-pointer"
             >
               Skip Boot Sequence [ESC]
             </button>

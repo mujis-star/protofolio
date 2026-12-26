@@ -39,8 +39,8 @@ export function AboutSection() {
           className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-24 items-center"
         >
           <div className="flex flex-col gap-6">
-            <h2 className="text-4xl md:text-5xl font-bold tracking-tighter">
-              About <span className="text-blue-500">Me.</span>
+            <h2 className="text-4xl md:text-5xl font-bold tracking-tighter text-[#F2F4F8]">
+              About <span className="text-[#B7E34B]">Me.</span>
             </h2>
             {data.about?.paragraphs && data.about.paragraphs.length > 0 ? (
               data.about.paragraphs.map((paragraph, index) => (
@@ -60,14 +60,14 @@ export function AboutSection() {
             )}
 
             {data.about?.engineeringPrinciples && (
-              <div className="mt-6 p-6 rounded-2xl bg-white/5 border border-neutral-200 dark:border-white/10 backdrop-blur-md">
-                <h3 className="text-sm font-bold text-neutral-800 dark:text-white uppercase tracking-wider font-mono mb-4">
+              <div className="mt-6 p-6 rounded-2xl bg-[#191B20] border border-[#252830]">
+                <h3 className="text-xs font-semibold text-[#F2F4F8] uppercase tracking-wider font-mono mb-4">
                   Engineering Principles
                 </h3>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {data.about.engineeringPrinciples.map((principle, index) => (
-                    <li key={index} className="flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-400 font-medium">
-                      <CheckCircle2 className="w-4 h-4 text-blue-500" />
+                    <li key={index} className="flex items-center gap-2 text-sm text-[#b3b9c6] font-medium">
+                      <CheckCircle2 className="w-4 h-4 text-[#35C982] shrink-0" />
                       {principle.title}
                     </li>
                   ))}
@@ -76,10 +76,10 @@ export function AboutSection() {
             )}
             
             {/* Quick Resume Preview */}
-            <div className="mt-6 p-6 rounded-2xl bg-blue-500/5 border border-blue-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="mt-4 p-5 rounded-2xl bg-[#191B20] border border-[#252830] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
-                <h4 className="font-bold text-neutral-800 dark:text-white mb-1">Résumé Preview</h4>
-                <div className="flex flex-wrap gap-2 text-xs font-mono text-neutral-500 dark:text-neutral-400">
+                <h4 className="font-semibold text-[#F2F4F8] mb-1">Résumé Preview</h4>
+                <div className="flex flex-wrap gap-2 text-xs font-mono text-[#949AA8]">
                   <span>Experience</span>
                   <span>•</span>
                   <span>Education</span>
@@ -91,14 +91,14 @@ export function AboutSection() {
                 href="/resume.pdf" 
                 target="_blank" 
                 rel="noopener noreferrer" 
-                className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm transition-colors whitespace-nowrap"
+                className="px-5 py-2.5 rounded-full bg-[#B7E34B] hover:bg-[#c5ec63] text-[#101114] font-bold text-xs transition-colors whitespace-nowrap"
               >
                 Download PDF
               </a>
             </div>
           </div>
           
-          <div ref={imageRef} className="relative aspect-square md:aspect-[4/5] rounded-3xl overflow-hidden bg-neutral-900 border border-white/10 shadow-[0_0_40px_rgba(59,130,246,0.15)] flex items-center justify-center group">
+          <div ref={imageRef} className="relative aspect-square md:aspect-[4/5] rounded-2xl overflow-hidden bg-[#191B20] border border-[#252830] flex items-center justify-center group">
             <img 
               src="/profile.jpg?v=2" 
               alt="Mujeeb Rahman, Computer Lab Assistant and Systems Engineer" 

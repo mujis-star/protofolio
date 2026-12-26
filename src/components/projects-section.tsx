@@ -54,10 +54,10 @@ export function ProjectsSection() {
           className="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-8"
         >
           <div>
-            <h2 className="text-4xl md:text-5xl font-bold tracking-tighter mb-4">
-              Featured <span className="text-blue-500">Projects.</span>
+            <h2 className="text-4xl md:text-5xl font-bold tracking-tighter mb-4 text-[#F2F4F8]">
+              Featured <span className="text-[#B7E34B]">Projects.</span>
             </h2>
-            <p className="text-lg text-neutral-600 dark:text-neutral-400 max-w-xl">
+            <p className="text-lg text-[#949AA8] max-w-xl">
               Real-world lab infrastructure, network deployments, unattended automation scripts, and production web portals.
             </p>
           </div>
@@ -68,10 +68,10 @@ export function ProjectsSection() {
               <button
                 key={cat}
                 onClick={() => setActiveFilter(cat)}
-                className={`px-5 py-2.5 min-h-[44px] flex items-center justify-center rounded-full text-xs font-mono font-bold transition-all duration-300 cursor-pointer ${
+                className={`px-4 py-2 min-h-[40px] flex items-center justify-center rounded-full text-xs font-mono font-semibold transition-all duration-200 cursor-pointer border ${
                   activeFilter === cat
-                    ? "bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.4)] border border-blue-400"
-                    : "bg-white/5 border border-white/10 text-neutral-400 hover:text-white hover:bg-white/10"
+                    ? "bg-[#B7E34B] text-[#101114] border-[#B7E34B]"
+                    : "bg-[#191B20] border-[#252830] text-[#949AA8] hover:text-[#F2F4F8] hover:border-[#343944]"
                 }`}
               >
                 {cat}
@@ -86,26 +86,26 @@ export function ProjectsSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-100px" }}
           transition={{ duration: 0.8, delay: 0.1 }}
-          className="flex flex-wrap items-center justify-between md:justify-start gap-8 mb-12 p-6 md:px-10 rounded-3xl bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-white/10 backdrop-blur-md"
+          className="flex flex-wrap items-center justify-between md:justify-start gap-8 mb-12 p-6 md:px-10 rounded-2xl bg-[#191B20] border border-[#252830]"
         >
           <div className="flex flex-col">
-            <span className="text-3xl font-bold text-white">30+</span>
-            <span className="text-xs font-mono text-neutral-400 uppercase tracking-wider">Workstations Managed</span>
+            <span className="text-2xl font-bold text-[#F2F4F8]">30+</span>
+            <span className="text-xs font-mono text-[#949AA8] uppercase tracking-wider">Workstations Managed</span>
           </div>
-          <div className="w-px h-10 bg-white/10 hidden md:block" />
+          <div className="w-px h-10 bg-[#252830] hidden md:block" />
           <div className="flex flex-col">
-            <span className="text-3xl font-bold text-white">Gigabit</span>
-            <span className="text-xs font-mono text-neutral-400 uppercase tracking-wider">PXE / FOG Deployments</span>
+            <span className="text-2xl font-bold text-[#F2F4F8]">Gigabit</span>
+            <span className="text-xs font-mono text-[#949AA8] uppercase tracking-wider">PXE / FOG Deployments</span>
           </div>
-          <div className="w-px h-10 bg-white/10 hidden md:block" />
+          <div className="w-px h-10 bg-[#252830] hidden md:block" />
           <div className="flex flex-col">
-            <span className="text-3xl font-bold text-emerald-400">Zero-Touch</span>
-            <span className="text-xs font-mono text-neutral-400 uppercase tracking-wider">Silent Automation</span>
+            <span className="text-2xl font-bold text-[#35C982]">Zero-Touch</span>
+            <span className="text-xs font-mono text-[#949AA8] uppercase tracking-wider">Silent Automation</span>
           </div>
-          <div className="w-px h-10 bg-white/10 hidden md:block" />
+          <div className="w-px h-10 bg-[#252830] hidden md:block" />
           <div className="flex flex-col">
-            <span className="text-3xl font-bold text-blue-400">Production</span>
-            <span className="text-xs font-mono text-neutral-400 uppercase tracking-wider">Vercel & Next.js Deployed</span>
+            <span className="text-2xl font-bold text-[#B7E34B]">Production</span>
+            <span className="text-xs font-mono text-[#949AA8] uppercase tracking-wider">Vercel & Next.js Deployed</span>
           </div>
         </motion.div>
 
@@ -129,59 +129,58 @@ export function ProjectsSection() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-100px" }}
                 transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="group relative flex flex-col justify-between p-6 sm:p-8 rounded-3xl bg-white/5 dark:bg-black/20 backdrop-blur-md border border-neutral-200 dark:border-white/10 hover:border-blue-500/30 hover:shadow-[0_0_20px_rgba(59,130,246,0.1)] transition-all duration-500"
+                className="group relative flex flex-col justify-between p-6 sm:p-7 rounded-2xl bg-[#191B20] border border-[#252830] hover:border-[#3a404d] transition-all duration-300"
               >
                 <div>
                   {/* Image Banner */}
-                  <div className="relative aspect-[16/9] rounded-2xl overflow-hidden bg-neutral-200 dark:bg-neutral-800 mb-6">
+                  <div className="relative aspect-[16/9] rounded-xl overflow-hidden bg-[#101114] border border-[#252830] mb-6">
                     <img 
                       src={project.image} 
                       alt={project.title} 
-                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-tr from-blue-500/20 to-purple-500/20 mix-blend-overlay opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                     
                     {/* Hover Overlay Button */}
                     <Link 
                       href={`/projects/${project.id}`}
-                      className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-black/50 backdrop-blur-xs cursor-pointer z-10"
+                      className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-[#101114]/70 backdrop-blur-xs cursor-pointer z-10"
                     >
-                      <span className="px-6 py-3 rounded-full bg-blue-600 text-white font-medium text-sm shadow-[0_0_20px_rgba(37,99,235,0.5)] flex items-center gap-2 transform translate-y-4 group-hover:translate-y-0 transition-all duration-500">
-                        View Case Study <ArrowRight className="w-4 h-4" />
+                      <span className="px-5 py-2.5 rounded-full bg-[#B7E34B] text-[#101114] font-bold text-xs flex items-center gap-2">
+                        View Case Study <ArrowRight className="w-3.5 h-3.5" />
                       </span>
                     </Link>
                   </div>
                   
                   {/* Header Meta */}
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="text-xs font-bold uppercase tracking-wider text-blue-400 font-mono">{project.category}</span>
-                    <span className="text-neutral-600">•</span>
+                  <div className="flex flex-wrap items-center gap-2 mb-3">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#B7E34B] font-mono">{project.category}</span>
+                    <span className="text-[#3a404d]">•</span>
                     <div className="flex flex-wrap gap-1">
                       {project.tags?.map((tag: string) => (
-                        <span key={tag} className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-300 border border-blue-500/20">
+                        <span key={tag} className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#101114] text-[#949AA8] border border-[#252830]">
                           {tag}
                         </span>
                       ))}
                     </div>
                   </div>
 
-                  <Link href={`/projects/${project.id}`} className="hover:text-blue-400 transition-colors">
-                    <h3 className="text-2xl font-bold text-neutral-900 dark:text-white mb-4 tracking-tight">
+                  <Link href={`/projects/${project.id}`} className="hover:text-[#B7E34B] transition-colors">
+                    <h3 className="text-xl font-bold text-[#F2F4F8] mb-3 tracking-tight">
                       {project.title}
                     </h3>
                   </Link>
 
                   {/* Problem & Solution Breakdown */}
-                  <p className="text-neutral-600 dark:text-neutral-300 leading-relaxed text-sm whitespace-pre-line mb-4 font-sans opacity-90">
+                  <p className="text-[#949AA8] leading-relaxed text-sm whitespace-pre-line mb-4 font-sans">
                     {project.description}
                   </p>
 
                   {/* Challenges Section */}
                   {project.challenges && (
-                    <div className="p-3.5 rounded-xl bg-blue-500/5 border border-blue-500/15 mb-6 text-xs text-neutral-400 flex items-start gap-2.5">
-                      <AlertCircle className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+                    <div className="p-3.5 rounded-xl bg-[#101114] border border-[#252830] mb-6 text-xs text-[#949AA8] flex items-start gap-2.5">
+                      <AlertCircle className="w-4 h-4 text-[#35C982] shrink-0 mt-0.5" />
                       <div>
-                        <strong className="text-cyan-300 font-mono uppercase tracking-wider block text-[10px] mb-0.5">Engineering Challenge Solved</strong>
+                        <strong className="text-[#F2F4F8] font-mono uppercase tracking-wider block text-[10px] mb-0.5">Engineering Challenge Solved</strong>
                         {project.challenges}
                       </div>
                     </div>
@@ -189,22 +188,22 @@ export function ProjectsSection() {
                 </div>
 
                 {/* Card Footer Actions & Tech Tags */}
-                <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-4">
+                <div className="pt-4 border-t border-[#252830] flex items-center justify-between gap-4">
                   <div className="flex flex-wrap gap-1.5">
                     {project.techStack.map((tech: string) => (
-                      <span key={tech} className="px-2.5 py-1 rounded-md bg-neutral-100 dark:bg-neutral-900 text-[10px] font-mono text-neutral-500 dark:text-neutral-400">
+                      <span key={tech} className="px-2.5 py-1 rounded-md bg-[#101114] border border-[#252830] text-[10px] font-mono text-[#949AA8]">
                         {tech}
                       </span>
                     ))}
                   </div>
 
-                  <div className="flex items-center gap-3 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0">
                     {project.github && (
                       <a
                         href={project.github}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-2 rounded-full border border-white/10 bg-white/5 hover:bg-white/10 hover:text-white transition-colors text-neutral-400"
+                        className="p-2 rounded-full border border-[#252830] bg-[#101114] hover:border-[#3a404d] hover:text-[#F2F4F8] transition-colors text-[#949AA8]"
                         title="View Source Code on GitHub"
                       >
                         <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -217,7 +216,7 @@ export function ProjectsSection() {
                         href={project.link}
                         target={project.link.startsWith("http") ? "_blank" : undefined}
                         rel={project.link.startsWith("http") ? "noopener noreferrer" : undefined}
-                        className="p-2 rounded-full border border-blue-500/30 bg-blue-600/20 text-blue-400 hover:bg-blue-600 hover:text-white transition-colors"
+                        className="p-2 rounded-full border border-[#B7E34B]/40 bg-[#B7E34B]/10 text-[#B7E34B] hover:bg-[#B7E34B] hover:text-[#101114] transition-colors"
                         title="Open Live Application"
                       >
                         <ArrowUpRight className="w-4 h-4" />

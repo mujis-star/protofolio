@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer, RoundedBox } from "@react-three/drei";
+import { Environment, Lightformer, RoundedBox } from "@react-three/drei";
 import { motion, AnimatePresence } from "framer-motion";
 import * as THREE from "three";
+import gsap from "gsap";
 import {
   ChevronLeft,
   ChevronRight,
@@ -110,7 +111,7 @@ function gentleScrollTo(targetY: number, durationMs = SCROLL_DURATION_MS, onCanc
   };
 }
 
-type BotAction = "idle" | "wave" | "dance" | "spin";
+type BotAction = "idle" | "wave" | "dance" | "spin" | "backflip" | "handstand";
 
 interface BotModelProps {
   pointerRef: React.MutableRefObject<{ x: number; y: number }>;
@@ -124,21 +125,281 @@ interface BotModelProps {
  */
 function GlossyRobot({ pointerRef, action, isTourActive }: BotModelProps) {
   const rootRef = useRef<THREE.Group>(null);
+  const bodyRef = useRef<THREE.Group>(null);
   const headRef = useRef<THREE.Group>(null);
   const rightArmRef = useRef<THREE.Group>(null);
   const leftArmRef = useRef<THREE.Group>(null);
+  const leftLegRef = useRef<THREE.Group>(null);
+  const rightLegRef = useRef<THREE.Group>(null);
+  const leftEyeRef = useRef<THREE.Mesh>(null);
+  const rightEyeRef = useRef<THREE.Mesh>(null);
   const coreMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const thrusterLightRef = useRef<THREE.PointLight>(null);
+  const shadowRef = useRef<THREE.Mesh>(null);
+  const danceTlRef = useRef<gsap.core.Timeline | null>(null);
+
+  // Trigger Subject Three dance or Acrobatics (backflip / handstand) via GSAP
+  useEffect(() => {
+    if (action !== "dance" && action !== "backflip" && action !== "handstand") return;
+    const root = rootRef.current;
+    const body = bodyRef.current;
+    const head = headRef.current;
+    const leftArm = leftArmRef.current;
+    const rightArm = rightArmRef.current;
+    const leftLeg = leftLegRef.current;
+    const rightLeg = rightLegRef.current;
+    const coreMat = coreMatRef.current;
+    const thruster = thrusterLightRef.current;
+
+    if (!root || !body || !head || !leftArm || !rightArm || !leftLeg || !rightLeg) return;
+    if (root.userData.isBusy) return;
+
+    root.userData.isBusy = true;
+    danceTlRef.current?.kill();
+
+    const resetToIdle = (delay = 0) => {
+      gsap.to(
+        [
+          root.position,
+          root.rotation,
+          body.position,
+          body.rotation,
+          head.rotation,
+          leftArm.rotation,
+          rightArm.rotation,
+          leftLeg.rotation,
+          rightLeg.rotation,
+        ],
+        {
+          x: 0,
+          y: 0,
+          z: 0,
+          duration: 0.4,
+          delay,
+          ease: "power2.out",
+          onComplete: () => {
+            body.rotation.set(0, 0, 0);
+            root.userData.isBusy = false;
+          },
+        }
+      );
+    };
+
+    if (action === "backflip") {
+      const tl = gsap.timeline({
+        onComplete: () => {
+          // Normalize -2π back to 0 cleanly before idle reset
+          body.rotation.x = 0;
+          resetToIdle(0.1);
+        },
+      });
+      danceTlRef.current = tl;
+
+      // 1. ANTICIPATION: Deep crouch + arms swung back
+      tl.to(root.position, { y: -0.28, duration: 0.22, ease: "power2.in" }, 0)
+        .to(body.rotation, { x: 0.36, duration: 0.22 }, 0)
+        .to([leftArm.rotation, rightArm.rotation], { x: 0.85, duration: 0.22 }, 0)
+        .to([leftLeg.rotation, rightLeg.rotation], { x: -0.45, duration: 0.22 }, 0);
+
+      // 2. LAUNCH + 360° MID-AIR TUCK FLIP (apex calibrated for mini-canvas headroom)
+      const launch = 0.22;
+      tl.to(root.position, { y: 0.88, duration: 0.38, ease: "power2.out" }, launch)
+        .to(root.position, { y: -0.2, duration: 0.38, ease: "power2.in" }, launch + 0.38)
+        .to(body.rotation, { x: -Math.PI * 2, duration: 0.72, ease: "power1.inOut" }, launch)
+        .to([leftLeg.rotation, rightLeg.rotation], { x: -1.05, duration: 0.28 }, launch)
+        .to([leftArm.rotation, rightArm.rotation], { x: -1.25, duration: 0.28 }, launch)
+        .to([leftLeg.rotation, rightLeg.rotation], { x: -0.35, duration: 0.24 }, launch + 0.46)
+        .to([leftArm.rotation, rightArm.rotation], { x: 0.38, duration: 0.24 }, launch + 0.46);
+
+      // Cyan thruster burst + chest core spike on launch
+      if (thruster) {
+        tl.to(thruster, { intensity: 7.5, duration: 0.1, ease: "power1.out" }, launch).to(
+          thruster,
+          { intensity: 0, duration: 0.55, ease: "power2.out" },
+          launch + 0.12
+        );
+      }
+      if (coreMat) {
+        tl.to(coreMat, { emissiveIntensity: 4.5, duration: 0.12 }, launch).to(
+          coreMat,
+          { emissiveIntensity: 1.8, duration: 0.55 },
+          launch + 0.16
+        );
+      }
+
+      // 3. SUPERHERO LANDING + REBOUND
+      const land = launch + 0.76;
+      tl.to(body.rotation, { x: -Math.PI * 2 + 0.28, duration: 0.12 }, land)
+        .to(root.position, { y: 0, duration: 0.28, ease: "back.out(2)" }, land + 0.12)
+        .to(body.rotation, { x: -Math.PI * 2, duration: 0.28, ease: "power2.out" }, land + 0.12);
+
+      return () => {
+        tl.kill();
+        if (thruster) thruster.intensity = 0;
+        root.userData.isBusy = false;
+      };
+    }
+
+    if (action === "handstand") {
+      const tl = gsap.timeline({
+        onComplete: () => {
+          body.rotation.z = 0;
+          resetToIdle(0.1);
+        },
+      });
+      danceTlRef.current = tl;
+
+      tl.to(body.rotation, { z: Math.PI, duration: 0.55, ease: "power2.inOut" }, 0)
+        .to(root.position, { y: 0.22, duration: 0.55, ease: "power2.out" }, 0)
+        .to([leftArm.rotation, rightArm.rotation], { x: -0.18, z: 0, duration: 0.4 }, 0.1)
+        // Scissor-kick legs while inverted
+        .to(leftLeg.rotation, { x: 0.52, duration: 0.28, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0.55)
+        .to(rightLeg.rotation, { x: -0.52, duration: 0.28, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0.55)
+        // Snap back upright with bounce landing
+        .to(body.rotation, { z: Math.PI * 2, duration: 0.5, ease: "power2.inOut" }, 1.75)
+        .to(root.position, { y: 0, duration: 0.5, ease: "bounce.out" }, 1.75);
+
+      return () => {
+        tl.kill();
+        root.userData.isBusy = false;
+      };
+    }
+
+    // Subject Three (Kemusan / 科目三) — ~130 BPM -> ~0.23s per half-beat
+    const beat = 0.23;
+    const tl = gsap.timeline({
+      onComplete: () => resetToIdle(0.8),
+    });
+    danceTlRef.current = tl;
+
+    // --- PHASE 1: Low wide stance + Knee Dip & Ankle-Roll Swing ---
+    tl.to(root.position, { y: -0.18, duration: beat, ease: "power1.out" }, 0);
+    tl.to(
+      root.position,
+      {
+        y: -0.05,
+        duration: beat,
+        yoyo: true,
+        repeat: 11,
+        ease: "sine.inOut",
+      },
+      beat
+    );
+
+    // Both legs swing left-to-right together (signature Subject Three ankle roll)
+    tl.to(
+      [leftLeg.rotation, rightLeg.rotation],
+      {
+        z: 0.42,
+        x: 0.25,
+        duration: beat * 1.5,
+        yoyo: true,
+        repeat: 7,
+        ease: "power2.inOut",
+      },
+      0
+    );
+
+    // Slight torso lean/twist opposing the knees
+    tl.to(
+      root.rotation,
+      {
+        z: -0.16,
+        y: 0.34,
+        duration: beat * 1.5,
+        yoyo: true,
+        repeat: 7,
+        ease: "sine.inOut",
+      },
+      0
+    );
+
+    // --- PHASE 2: Signature Diagonal Arm Flicks (bot faces +Z: leftArm is -X, rightArm is +X) ---
+    tl.to(leftArm.rotation, { z: -1.15, x: -0.35, duration: beat, ease: "back.out(1.5)" }, 0).to(
+      rightArm.rotation,
+      { z: 0.85, x: 0.65, duration: beat, ease: "back.out(1.5)" },
+      0
+    );
+
+    const swapTimes = [beat * 2, beat * 4, beat * 6, beat * 8, beat * 10];
+    swapTimes.forEach((time, i) => {
+      const flip = i % 2 === 0;
+      tl.to(
+        leftArm.rotation,
+        {
+          z: flip ? 0.55 : -1.15,
+          x: flip ? 0.65 : -0.35,
+          duration: beat * 1.2,
+          ease: "back.out(1.7)",
+        },
+        time
+      );
+      tl.to(
+        rightArm.rotation,
+        {
+          z: flip ? 1.15 : -0.55,
+          x: flip ? -0.35 : 0.65,
+          duration: beat * 1.2,
+          ease: "back.out(1.7)",
+        },
+        time
+      );
+      // Aggressive head bob + lean into the groove
+      tl.to(
+        head.rotation,
+        {
+          x: 0.25,
+          y: flip ? -0.35 : 0.35,
+          z: flip ? 0.2 : -0.2,
+          duration: beat * 1.2,
+          ease: "power2.out",
+        },
+        time
+      );
+      // Chest core pulse synced to every arm switch
+      if (coreMat) {
+        tl.to(coreMat, { emissiveIntensity: 3.6, duration: 0.08, ease: "power1.out" }, time).to(
+          coreMat,
+          { emissiveIntensity: 1.5, duration: beat * 0.9, ease: "power2.out" },
+          time + 0.08
+        );
+      }
+    });
+
+    // --- PHASE 3: Crisp Final "W" Finish Pose (arms outward & up along +X/-X) ---
+    const finishTime = beat * 12.5;
+    tl.to(root.position, { y: 0.08, duration: 0.2, ease: "back.out(2)" }, finishTime)
+      .to(root.rotation, { x: 0, y: 0, z: 0, duration: 0.2 }, finishTime)
+      .to(body.rotation, { x: 0, y: 0, z: 0, duration: 0.2 }, finishTime)
+      .to([leftLeg.rotation, rightLeg.rotation], { x: 0, z: 0, duration: 0.2 }, finishTime)
+      .to(leftArm.rotation, { z: -2.3, x: -0.2, duration: 0.2, ease: "back.out(2)" }, finishTime)
+      .to(rightArm.rotation, { z: 2.3, x: -0.2, duration: 0.2, ease: "back.out(2)" }, finishTime)
+      .to(head.rotation, { x: -0.1, y: 0, z: 0, duration: 0.2 }, finishTime);
+
+    return () => {
+      tl.kill();
+      root.userData.isBusy = false;
+    };
+  }, [action]);
 
   useFrame((state, delta) => {
     const t = state.clock.getElapsedTime();
     const dt = Math.min(delta, 0.05);
 
+    // Dynamic ground shadow scales down and fades as the bot jumps or flips airborne
+    if (shadowRef.current && rootRef.current) {
+      const height = Math.max(0, rootRef.current.position.y + 0.12);
+      const s = Math.max(0.42, 1.0 - height * 0.42);
+      shadowRef.current.scale.set(s, s, 1);
+      const mat = shadowRef.current.material as THREE.MeshBasicMaterial;
+      mat.opacity = Math.max(0.14, 0.48 - height * 0.26);
+    }
+
+    // Let GSAP own all joints exclusively while dancing or flipping
+    if (rootRef.current?.userData.isBusy) return;
+
     if (rootRef.current) {
-      if (action === "dance") {
-        rootRef.current.position.y = Math.abs(Math.sin(t * 9)) * 0.2 - 0.14;
-        rootRef.current.rotation.y = Math.sin(t * 4.5) * 0.55;
-        rootRef.current.rotation.z = Math.sin(t * 9) * 0.14;
-      } else if (action === "spin") {
+      if (action === "spin") {
         rootRef.current.position.y = Math.sin(t * 5) * 0.12 - 0.1;
         rootRef.current.rotation.y += dt * 7.5;
         rootRef.current.rotation.z = THREE.MathUtils.lerp(rootRef.current.rotation.z, 0, dt * 6);
@@ -154,29 +415,21 @@ function GlossyRobot({ pointerRef, action, isTourActive }: BotModelProps) {
     }
 
     if (headRef.current) {
-      if (action === "dance") {
-        headRef.current.rotation.z = Math.sin(t * 9) * 0.22;
-        headRef.current.rotation.x = Math.sin(t * 9) * 0.12;
-      } else {
-        headRef.current.rotation.z = THREE.MathUtils.lerp(headRef.current.rotation.z, 0, dt * 6);
-        headRef.current.rotation.y = THREE.MathUtils.lerp(
-          headRef.current.rotation.y,
-          pointerRef.current.x * 0.45,
-          dt * 4
-        );
-        headRef.current.rotation.x = THREE.MathUtils.lerp(
-          headRef.current.rotation.x,
-          -pointerRef.current.y * 0.24,
-          dt * 4
-        );
-      }
+      headRef.current.rotation.z = THREE.MathUtils.lerp(headRef.current.rotation.z, 0, dt * 6);
+      headRef.current.rotation.y = THREE.MathUtils.lerp(
+        headRef.current.rotation.y,
+        pointerRef.current.x * 0.45,
+        dt * 4
+      );
+      headRef.current.rotation.x = THREE.MathUtils.lerp(
+        headRef.current.rotation.x,
+        -pointerRef.current.y * 0.24,
+        dt * 4
+      );
     }
 
     if (rightArmRef.current) {
-      if (action === "dance") {
-        rightArmRef.current.rotation.z = 2.0 + Math.sin(t * 9) * 0.7;
-        rightArmRef.current.rotation.x = Math.cos(t * 9) * 0.5;
-      } else if (action === "wave") {
+      if (action === "wave") {
         rightArmRef.current.rotation.z = THREE.MathUtils.lerp(
           rightArmRef.current.rotation.z,
           2.2 + Math.sin(t * 6) * 0.22,
@@ -205,10 +458,7 @@ function GlossyRobot({ pointerRef, action, isTourActive }: BotModelProps) {
     }
 
     if (leftArmRef.current) {
-      if (action === "dance") {
-        leftArmRef.current.rotation.z = -2.0 + Math.sin(t * 9) * 0.7;
-        leftArmRef.current.rotation.x = -Math.cos(t * 9) * 0.5;
-      } else if (action === "spin") {
+      if (action === "spin") {
         leftArmRef.current.rotation.z = THREE.MathUtils.lerp(leftArmRef.current.rotation.z, -1.3, dt * 8);
         leftArmRef.current.rotation.x = THREE.MathUtils.lerp(leftArmRef.current.rotation.x, 0, dt * 6);
       } else {
@@ -221,122 +471,275 @@ function GlossyRobot({ pointerRef, action, isTourActive }: BotModelProps) {
       }
     }
 
+    if (leftLegRef.current) {
+      leftLegRef.current.rotation.x = THREE.MathUtils.lerp(leftLegRef.current.rotation.x, 0, dt * 6);
+      leftLegRef.current.rotation.z = THREE.MathUtils.lerp(leftLegRef.current.rotation.z, 0, dt * 6);
+    }
+    if (rightLegRef.current) {
+      rightLegRef.current.rotation.x = THREE.MathUtils.lerp(rightLegRef.current.rotation.x, 0, dt * 6);
+      rightLegRef.current.rotation.z = THREE.MathUtils.lerp(rightLegRef.current.rotation.z, 0, dt * 6);
+    }
+
     if (coreMatRef.current) {
-      const targetIntensity =
-        action === "dance"
-          ? 3.6 + Math.sin(t * 18) * 1.2
-          : isTourActive
-            ? 2.4 + Math.sin(t * 5) * 0.6
-            : 1.4 + Math.sin(t * 2.4) * 0.3;
+      const targetIntensity = isTourActive
+        ? 2.6 + Math.sin(t * 5) * 0.55
+        : 1.7 + Math.sin(t * 2.4) * 0.35;
       coreMatRef.current.emissiveIntensity = THREE.MathUtils.lerp(
         coreMatRef.current.emissiveIntensity,
         targetIntensity,
         dt * 6
       );
     }
+
+    // Subtle periodic eye blink for lifelike idle presence
+    const blinkCycle = t % 3.8;
+    const targetEyeScaleY = blinkCycle > 3.64 ? 0.14 : 1.0;
+    if (leftEyeRef.current) {
+      leftEyeRef.current.scale.y = THREE.MathUtils.lerp(leftEyeRef.current.scale.y, targetEyeScaleY, dt * 18);
+    }
+    if (rightEyeRef.current) {
+      rightEyeRef.current.scale.y = THREE.MathUtils.lerp(rightEyeRef.current.scale.y, targetEyeScaleY, dt * 18);
+    }
   });
 
-  const obsidianMatProps = {
-    color: "#11151d",
-    metalness: 0.92,
-    roughness: 0.14,
+  // 1. Dark Anodized Obsidian Chassis (subtle automotive clearcoat)
+  const chassisMatProps = {
+    color: "#0b0f14",
+    metalness: 0.85,
+    roughness: 0.28,
+    clearcoat: 0.65,
+    clearcoatRoughness: 0.14,
   };
 
+  // 2. Brushed Dark Titanium Joints / Servos / Bezels
   const jointMatProps = {
-    color: "#334155",
-    metalness: 0.85,
-    roughness: 0.32,
+    color: "#222933",
+    metalness: 0.9,
+    roughness: 0.42,
+  };
+
+  // 3. Ultra-clear anti-reflective glass sheen (subtle specular glint, zero dimming)
+  const visorGlassMatProps = {
+    color: "#ffffff",
+    metalness: 0.0,
+    roughness: 0.04,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.03,
+    transparent: true,
+    opacity: 0.09,
+    depthWrite: false,
+  };
+
+  // 4. Crisp Electric Lime Emissive Trim (#B7E34B)
+  const cyanTrimMatProps = {
+    color: "#b7e34b",
+    emissive: "#b7e34b",
+    emissiveIntensity: 2.2,
+    toneMapped: false,
   };
 
   return (
-    <group ref={rootRef} scale={0.94} position={[0, -0.05, 0]}>
-      {/* Head */}
-      <group ref={headRef} position={[0, 1.02, 0]}>
+    <>
+      {/* Dynamic ground shadow plane reacting to jump / flip altitude */}
+      <mesh ref={shadowRef} position={[0, -1.19, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.92, 32]} />
+        <meshBasicMaterial color="#08090c" transparent opacity={0.48} depthWrite={false} />
+      </mesh>
+
+      <group ref={rootRef} scale={0.86} position={[0, -0.02, 0]}>
+        {/* Thruster burst light pulsing underneath during backflip launch */}
+        <pointLight ref={thrusterLightRef} position={[0, -0.95, 0.2]} intensity={0} distance={4} color="#b7e34b" />
+
+        {/* Center-of-mass pivot: head, torso, arms & legs rotate together cleanly for flips/handstands */}
+        <group ref={bodyRef} position={[0, 0, 0]}>
+          {/* Head */}
+          <group ref={headRef} position={[0, 1.02, 0]}>
         <RoundedBox args={[0.68, 0.72, 0.62]} radius={0.28} smoothness={5}>
-          <meshStandardMaterial {...obsidianMatProps} />
+          <meshPhysicalMaterial {...chassisMatProps} />
         </RoundedBox>
-        {/* Visor */}
-        <mesh position={[0, 0.02, 0.24]} scale={[1.0, 0.82, 0.5]}>
-          <sphereGeometry args={[0.29, 28, 28]} />
-          <meshStandardMaterial color="#05080f" metalness={0.95} roughness={0.08} />
+        {/* Recessed titanium visor frame bezel */}
+        <RoundedBox args={[0.58, 0.42, 0.14]} radius={0.11} smoothness={4} position={[0, 0.02, 0.24]}>
+          <meshStandardMaterial {...jointMatProps} roughness={0.35} />
+        </RoundedBox>
+        {/* Flat matte jet-black OLED display backing (front face at z = 0.325) */}
+        <RoundedBox args={[0.51, 0.35, 0.04]} radius={0.085} smoothness={4} position={[0, 0.02, 0.305]}>
+          <meshStandardMaterial color="#050608" metalness={0.05} roughness={0.9} />
+        </RoundedBox>
+        {/* Crisp OLED glowing eyes — unlit flat display pills sitting cleanly in front (z = 0.338) */}
+        <mesh ref={leftEyeRef} position={[-0.115, 0.055, 0.338]} scale={[1, 1, 0.28]}>
+          <capsuleGeometry args={[0.042, 0.055, 10, 16]} />
+          <meshBasicMaterial color="#d2f76a" toneMapped={false} />
         </mesh>
-        {/* Expressive glowing eyes */}
-        <mesh position={[-0.1, 0.04, 0.36]}>
-          <capsuleGeometry args={[0.032, 0.045, 8, 12]} />
-          <meshStandardMaterial color="#67e8f9" emissive="#22d3ee" emissiveIntensity={2.8} toneMapped={false} />
+        <mesh ref={rightEyeRef} position={[0.115, 0.055, 0.338]} scale={[1, 1, 0.28]}>
+          <capsuleGeometry args={[0.042, 0.055, 10, 16]} />
+          <meshBasicMaterial color="#d2f76a" toneMapped={false} />
         </mesh>
-        <mesh position={[0.1, 0.04, 0.36]}>
-          <capsuleGeometry args={[0.032, 0.045, 8, 12]} />
-          <meshStandardMaterial color="#67e8f9" emissive="#22d3ee" emissiveIntensity={2.8} toneMapped={false} />
+        {/* Minimal horizontal status/smile bar on OLED screen */}
+        <mesh position={[0, -0.068, 0.338]} rotation={[0, 0, Math.PI / 2]} scale={[1, 1, 0.28]}>
+          <capsuleGeometry args={[0.014, 0.08, 6, 12]} />
+          <meshBasicMaterial color="#35c982" toneMapped={false} />
         </mesh>
+        {/* Ultra-clear anti-reflective glass sheen (subtle specular glint, zero dimming) */}
+        <RoundedBox args={[0.51, 0.35, 0.012]} radius={0.085} smoothness={4} position={[0, 0.02, 0.354]}>
+          <meshPhysicalMaterial {...visorGlassMatProps} />
+        </RoundedBox>
+        {/* Dual side audio/sensor ear pods with thin cyan rings */}
+        {[-0.36, 0.36].map((xPos) => (
+          <group key={xPos} position={[xPos, 0.03, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <mesh>
+              <cylinderGeometry args={[0.12, 0.12, 0.08, 20]} />
+              <meshStandardMaterial {...jointMatProps} />
+            </mesh>
+            <mesh position={[0, xPos < 0 ? 0.045 : -0.045, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.082, 0.01, 10, 24]} />
+              <meshStandardMaterial {...cyanTrimMatProps} emissiveIntensity={2.0} />
+            </mesh>
+          </group>
+        ))}
       </group>
 
-      {/* Neck */}
-      <mesh position={[0, 0.64, 0]}>
-        <cylinderGeometry args={[0.12, 0.14, 0.18, 20]} />
-        <meshStandardMaterial {...jointMatProps} />
-      </mesh>
-
-      {/* Torso */}
-      <RoundedBox args={[0.92, 0.96, 0.52]} radius={0.22} smoothness={5} position={[0, 0.12, 0]}>
-        <meshStandardMaterial {...obsidianMatProps} />
-      </RoundedBox>
-      {/* Glowing chest core */}
-      <mesh position={[0, 0.24, 0.26]}>
-        <ringGeometry args={[0.06, 0.1, 24]} />
-        <meshStandardMaterial
-          ref={coreMatRef}
-          color="#38bdf8"
-          emissive="#38bdf8"
-          emissiveIntensity={1.6}
-          toneMapped={false}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-
-      {/* Waist / Hip Joint */}
-      <RoundedBox args={[0.64, 0.22, 0.38]} radius={0.08} smoothness={3} position={[0, -0.44, 0]}>
-        <meshStandardMaterial {...jointMatProps} />
-      </RoundedBox>
-
-      {/* Right Arm (waving arm from viewer's right) */}
-      <group ref={rightArmRef} position={[0.6, 0.42, 0]}>
+      {/* Ribbed titanium neck piston + thin neon-cyan collar ring */}
+      <group position={[0, 0.64, 0]}>
         <mesh>
-          <sphereGeometry args={[0.16, 20, 20]} />
+          <cylinderGeometry args={[0.11, 0.13, 0.18, 20]} />
           <meshStandardMaterial {...jointMatProps} />
         </mesh>
-        <RoundedBox args={[0.24, 0.62, 0.24]} radius={0.1} smoothness={4} position={[0.04, -0.34, 0]}>
-          <meshStandardMaterial {...obsidianMatProps} />
-        </RoundedBox>
-        <mesh position={[0.04, -0.7, 0]}>
-          <sphereGeometry args={[0.11, 16, 16]} />
-          <meshStandardMaterial {...obsidianMatProps} />
+        <mesh position={[0, -0.04, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.165, 0.011, 10, 28]} />
+          <meshStandardMaterial {...cyanTrimMatProps} emissiveIntensity={2.0} />
         </mesh>
       </group>
 
-      {/* Left Arm */}
-      <group ref={leftArmRef} position={[-0.6, 0.42, 0]}>
-        <mesh>
-          <sphereGeometry args={[0.16, 20, 20]} />
+      {/* Torso (inside center-of-mass bodyRef pivot) */}
+      <group>
+        {/* Main anodized obsidian chassis */}
+        <RoundedBox args={[0.92, 0.94, 0.52]} radius={0.22} smoothness={5} position={[0, 0.12, 0]}>
+          <meshPhysicalMaterial {...chassisMatProps} />
+        </RoundedBox>
+        {/* Layered front chest armor panel seam */}
+        <RoundedBox args={[0.66, 0.58, 0.1]} radius={0.12} smoothness={4} position={[0, 0.2, 0.23]}>
+          <meshPhysicalMaterial {...chassisMatProps} roughness={0.22} clearcoat={0.85} />
+        </RoundedBox>
+        {/* Recessed titanium bezel housing around the glowing core */}
+        <mesh position={[0, 0.23, 0.285]}>
+          <torusGeometry args={[0.125, 0.018, 12, 28]} />
           <meshStandardMaterial {...jointMatProps} />
         </mesh>
-        <RoundedBox args={[0.24, 0.62, 0.24]} radius={0.1} smoothness={4} position={[-0.04, -0.34, 0]}>
-          <meshStandardMaterial {...obsidianMatProps} />
-        </RoundedBox>
-        <mesh position={[-0.04, -0.7, 0]}>
-          <sphereGeometry args={[0.11, 16, 16]} />
-          <meshStandardMaterial {...obsidianMatProps} />
+        {/* Glowing cyan chest core ring + inner pulse dot */}
+        <mesh position={[0, 0.23, 0.29]}>
+          <ringGeometry args={[0.068, 0.105, 28]} />
+          <meshStandardMaterial
+            ref={coreMatRef}
+            color="#b7e34b"
+            emissive="#b7e34b"
+            emissiveIntensity={2.2}
+            toneMapped={false}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+        <mesh position={[0, 0.23, 0.292]}>
+          <circleGeometry args={[0.032, 20]} />
+          <meshStandardMaterial {...cyanTrimMatProps} emissiveIntensity={2.4} />
         </mesh>
       </group>
 
-      {/* Upper Legs */}
-      <RoundedBox args={[0.28, 0.56, 0.3]} radius={0.1} smoothness={4} position={[-0.22, -0.82, 0]}>
-        <meshStandardMaterial {...obsidianMatProps} />
-      </RoundedBox>
-      <RoundedBox args={[0.28, 0.56, 0.3]} radius={0.1} smoothness={4} position={[0.22, -0.82, 0]}>
-        <meshStandardMaterial {...obsidianMatProps} />
-      </RoundedBox>
-    </group>
+      {/* Waist / Hip Joint with subtle servo cylinder */}
+      <group position={[0, -0.44, 0]}>
+        <RoundedBox args={[0.64, 0.22, 0.38]} radius={0.08} smoothness={3}>
+          <meshStandardMaterial {...jointMatProps} />
+        </RoundedBox>
+        <mesh rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.09, 0.09, 0.72, 20]} />
+          <meshStandardMaterial {...jointMatProps} roughness={0.35} />
+        </mesh>
+      </group>
+
+      {/* Right Arm (waving / Subject Three outward on +X) */}
+      <group ref={rightArmRef} position={[0.61, 0.42, 0]}>
+        {/* Shoulder ball socket */}
+        <mesh>
+          <sphereGeometry args={[0.16, 22, 22]} />
+          <meshStandardMaterial {...jointMatProps} />
+        </mesh>
+        {/* Upper arm armor */}
+        <RoundedBox args={[0.23, 0.28, 0.23]} radius={0.08} smoothness={4} position={[0.04, -0.18, 0]}>
+          <meshPhysicalMaterial {...chassisMatProps} />
+        </RoundedBox>
+        {/* Elbow titanium drum */}
+        <mesh position={[0.04, -0.35, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.095, 0.095, 0.21, 18]} />
+          <meshStandardMaterial {...jointMatProps} />
+        </mesh>
+        {/* Forearm shell */}
+        <RoundedBox args={[0.21, 0.27, 0.21]} radius={0.08} smoothness={4} position={[0.04, -0.51, 0]}>
+          <meshPhysicalMaterial {...chassisMatProps} />
+        </RoundedBox>
+        {/* Thin neon-cyan wrist ring */}
+        <mesh position={[0.04, -0.62, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.095, 0.01, 10, 24]} />
+          <meshStandardMaterial {...cyanTrimMatProps} emissiveIntensity={2.0} />
+        </mesh>
+        {/* Hand */}
+        <mesh position={[0.04, -0.71, 0]}>
+          <sphereGeometry args={[0.105, 18, 18]} />
+          <meshPhysicalMaterial {...chassisMatProps} />
+        </mesh>
+      </group>
+
+      {/* Left Arm (outward on -X) */}
+      <group ref={leftArmRef} position={[-0.61, 0.42, 0]}>
+        <mesh>
+          <sphereGeometry args={[0.16, 22, 22]} />
+          <meshStandardMaterial {...jointMatProps} />
+        </mesh>
+        <RoundedBox args={[0.23, 0.28, 0.23]} radius={0.08} smoothness={4} position={[-0.04, -0.18, 0]}>
+          <meshPhysicalMaterial {...chassisMatProps} />
+        </RoundedBox>
+        <mesh position={[-0.04, -0.35, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.095, 0.095, 0.21, 18]} />
+          <meshStandardMaterial {...jointMatProps} />
+        </mesh>
+        <RoundedBox args={[0.21, 0.27, 0.21]} radius={0.08} smoothness={4} position={[-0.04, -0.51, 0]}>
+          <meshPhysicalMaterial {...chassisMatProps} />
+        </RoundedBox>
+        <mesh position={[-0.04, -0.62, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.095, 0.01, 10, 24]} />
+          <meshStandardMaterial {...cyanTrimMatProps} emissiveIntensity={2.0} />
+        </mesh>
+        <mesh position={[-0.04, -0.71, 0]}>
+          <sphereGeometry args={[0.105, 18, 18]} />
+          <meshPhysicalMaterial {...chassisMatProps} />
+        </mesh>
+      </group>
+
+      {/* Articulated Layered Legs (pivoting cleanly at hip joints) */}
+      {[
+        { ref: leftLegRef, x: -0.22 },
+        { ref: rightLegRef, x: 0.22 },
+      ].map(({ ref, x }) => (
+        <group key={x} ref={ref} position={[x, -0.54, 0]}>
+          {/* Thigh armor */}
+          <RoundedBox args={[0.27, 0.27, 0.29]} radius={0.09} smoothness={4} position={[0, -0.14, 0]}>
+            <meshPhysicalMaterial {...chassisMatProps} />
+          </RoundedBox>
+          {/* Knee servo drum */}
+          <mesh position={[0, -0.3, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.1, 0.1, 0.24, 18]} />
+            <meshStandardMaterial {...jointMatProps} />
+          </mesh>
+          {/* Lower shin */}
+          <RoundedBox args={[0.25, 0.24, 0.27]} radius={0.08} smoothness={4} position={[0, -0.45, 0]}>
+            <meshPhysicalMaterial {...chassisMatProps} />
+          </RoundedBox>
+          {/* Foot */}
+          <RoundedBox args={[0.26, 0.1, 0.34]} radius={0.045} smoothness={3} position={[0, -0.59, 0.04]}>
+            <meshStandardMaterial {...jointMatProps} />
+          </RoundedBox>
+        </group>
+      ))}
+        </group>
+      </group>
+    </>
   );
 }
 
@@ -345,7 +748,7 @@ interface ChatMessage {
   content: string;
 }
 
-const QUICK_PROMPTS = ["Synapse", "Projects", "AI Tools", "Contact"];
+const QUICK_PROMPTS = ["Dance", "Flip", "Handstand", "Synapse"];
 
 export function RobotTourGuide() {
   const [mounted, setMounted] = useState(false);
@@ -482,7 +885,7 @@ export function RobotTourGuide() {
         reply?: string;
         mode?: "gemini" | "openai" | "local";
         navigateTo?: string | null;
-        action?: "dance" | "wave" | "spin" | null;
+        action?: "dance" | "wave" | "spin" | "backflip" | "handstand" | null;
       };
 
       const reply = data.reply || "Try asking about Mujeeb's projects, skills, or contact info!";
@@ -491,7 +894,15 @@ export function RobotTourGuide() {
       soundManager.playSuccess();
 
       if (data.action) {
-        triggerAction(data.action, data.action === "dance" ? 4500 : 2200);
+        const dur =
+          data.action === "dance"
+            ? 4900
+            : data.action === "handstand"
+              ? 2900
+              : data.action === "backflip"
+                ? 2100
+                : 2200;
+        triggerAction(data.action, dur);
       }
 
       if (data.navigateTo) {
@@ -526,10 +937,10 @@ export function RobotTourGuide() {
           setIsOpen(true);
           triggerWave(1600);
         }}
-        className="fixed bottom-5 right-5 z-[9990] flex items-center gap-2 rounded-full bg-slate-900/90 border border-cyan-400/35 px-4 py-2.5 text-xs font-mono font-bold text-cyan-300 shadow-[0_10px_30px_rgba(15,23,42,0.55)] backdrop-blur-xl hover:border-cyan-300/70 hover:text-white transition-colors"
+        className="fixed bottom-5 right-5 z-[9990] flex items-center gap-2 rounded-full bg-[#191B20]/95 border border-[#252830] px-4 py-2.5 text-xs font-mono font-semibold text-[#B7E34B] shadow-[0_10px_28px_rgba(0,0,0,0.45)] backdrop-blur-xl hover:border-[#B7E34B]/50 hover:text-[#F2F4F8] transition-colors"
         aria-label="Open Robot Tour Guide"
       >
-        <Compass className="w-4 h-4 text-cyan-400" />
+        <Compass className="w-4 h-4 text-[#B7E34B]" />
         <span>Tour Guide</span>
       </motion.button>
     );
@@ -548,11 +959,11 @@ export function RobotTourGuide() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.96 }}
             transition={{ duration: 0.2 }}
-            className="pointer-events-auto mb-3 w-[262px] sm:w-[290px] rounded-2xl bg-slate-900/86 border border-white/12 backdrop-blur-xl p-3.5 shadow-[0_12px_32px_rgba(15,23,42,0.5)] text-left"
+            className="pointer-events-auto mb-3 w-[262px] sm:w-[290px] rounded-2xl bg-[#191B20]/92 border border-[#252830] backdrop-blur-xl p-3.5 shadow-[0_14px_36px_rgba(0,0,0,0.5)] text-left"
           >
             {/* Minimal mode toggle: Tour | Ask */}
             <div className="flex items-center justify-between gap-2 mb-2.5">
-              <div className="inline-flex items-center gap-0.5 rounded-lg bg-white/6 p-0.5 border border-white/10">
+              <div className="inline-flex items-center gap-0.5 rounded-lg bg-[#101114] p-0.5 border border-[#252830]">
                 <button
                   type="button"
                   onClick={() => {
@@ -561,8 +972,8 @@ export function RobotTourGuide() {
                   }}
                   className={`px-2 py-0.5 rounded-md text-[10px] font-mono transition-colors ${
                     panelMode === "tour"
-                      ? "bg-cyan-500/25 text-cyan-200 font-bold"
-                      : "text-neutral-400 hover:text-white"
+                      ? "bg-[#B7E34B] text-[#101114] font-bold"
+                      : "text-[#949AA8] hover:text-[#F2F4F8]"
                   }`}
                 >
                   Tour
@@ -576,8 +987,8 @@ export function RobotTourGuide() {
                   }}
                   className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono transition-colors ${
                     panelMode === "ask"
-                      ? "bg-cyan-500/25 text-cyan-200 font-bold"
-                      : "text-neutral-400 hover:text-white"
+                      ? "bg-[#B7E34B] text-[#101114] font-bold"
+                      : "text-[#949AA8] hover:text-[#F2F4F8]"
                   }`}
                 >
                   <Sparkles className="w-2.5 h-2.5" />
@@ -590,8 +1001,8 @@ export function RobotTourGuide() {
                   <span
                     className={`text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border ${
                       aiMode === "gemini" || aiMode === "openai"
-                        ? "border-emerald-400/30 text-emerald-300 bg-emerald-500/10"
-                        : "border-cyan-400/25 text-cyan-300/80 bg-cyan-500/10"
+                        ? "border-[#35C982]/35 text-[#35C982] bg-[#35C982]/10"
+                        : "border-[#B7E34B]/30 text-[#B7E34B] bg-[#B7E34B]/10"
                     }`}
                   >
                     {aiMode === "gemini" || aiMode === "openai" ? "AI Live" : "Smart"}
@@ -604,7 +1015,7 @@ export function RobotTourGuide() {
                     setIsOpen(false);
                   }}
                   aria-label="Close bot panel"
-                  className="p-0.5 rounded text-neutral-400 hover:text-white transition-colors"
+                  className="p-0.5 rounded text-[#949AA8] hover:text-[#F2F4F8] transition-colors"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -613,11 +1024,11 @@ export function RobotTourGuide() {
 
             {panelMode === "tour" ? (
               <>
-                <div className="text-[10px] font-mono uppercase tracking-wider text-cyan-300/85 mb-1">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#B7E34B] mb-1">
                   {stepIndex + 1}/{TOUR_STOPS.length} · {currentStop.label}
                 </div>
 
-                <p className="text-[12px] text-slate-200/95 leading-snug mb-3 min-h-[34px]">
+                <p className="text-[12px] text-[#e5e8ef] leading-snug mb-3 min-h-[34px]">
                   {currentStop.message}
                 </p>
 
@@ -632,9 +1043,9 @@ export function RobotTourGuide() {
                         goToStop(i);
                       }}
                       aria-label={`Go to ${stop.label}`}
-                      className="relative h-[2px] flex-1 rounded-full bg-white/15 hover:bg-white/30 overflow-hidden transition-colors"
+                      className="relative h-[2px] flex-1 rounded-full bg-[#252830] hover:bg-[#3a404d] overflow-hidden transition-colors"
                     >
-                      {i < stepIndex && <span className="absolute inset-0 bg-cyan-400/55" />}
+                      {i < stepIndex && <span className="absolute inset-0 bg-[#35C982]/70" />}
                       {i === stepIndex && (
                         autoPlay ? (
                           <motion.span
@@ -643,10 +1054,10 @@ export function RobotTourGuide() {
                             animate={{ scaleX: 1 }}
                             transition={{ duration: AUTO_TOUR_DURATION_MS / 1000, ease: "linear" }}
                             style={{ transformOrigin: "left" }}
-                            className="absolute inset-0 bg-cyan-400"
+                            className="absolute inset-0 bg-[#B7E34B]"
                           />
                         ) : (
-                          <span className="absolute inset-0 bg-cyan-400" />
+                          <span className="absolute inset-0 bg-[#B7E34B]" />
                         )
                       )}
                     </button>
@@ -738,7 +1149,42 @@ export function RobotTourGuide() {
                     <button
                       key={chip}
                       type="button"
-                      onClick={() => sendQuestion(chip)}
+                      onClick={() => {
+                        if (chip === "Dance") {
+                          soundManager.playSuccess();
+                          setAutoPlay(false);
+                          setMessages((prev) => [
+                            ...prev,
+                            { role: "user", content: "Hit Subject Three!" },
+                            { role: "assistant", content: "Initiating Subject Three (Kemusan)!" },
+                          ]);
+                          triggerAction("dance", 4900);
+                          return;
+                        }
+                        if (chip === "Flip") {
+                          soundManager.playSuccess();
+                          setAutoPlay(false);
+                          setMessages((prev) => [
+                            ...prev,
+                            { role: "user", content: "Do a backflip!" },
+                            { role: "assistant", content: "Watch this! *executing aerial backflip sequence*" },
+                          ]);
+                          triggerAction("backflip", 2100);
+                          return;
+                        }
+                        if (chip === "Handstand") {
+                          soundManager.playSuccess();
+                          setAutoPlay(false);
+                          setMessages((prev) => [
+                            ...prev,
+                            { role: "user", content: "Hold a handstand!" },
+                            { role: "assistant", content: "Engaging gyroscopes... *holding inverted handstand*" },
+                          ]);
+                          triggerAction("handstand", 2900);
+                          return;
+                        }
+                        sendQuestion(chip);
+                      }}
                       className="px-2 py-0.5 rounded-full bg-white/6 hover:bg-cyan-500/20 border border-white/10 text-[9.5px] font-mono text-neutral-300 hover:text-cyan-200 transition-colors"
                     >
                       {chip}
@@ -752,20 +1198,20 @@ export function RobotTourGuide() {
                     e.preventDefault();
                     sendQuestion(chatInput);
                   }}
-                  className="flex items-center gap-1.5 rounded-xl bg-black/35 border border-white/12 px-2.5 py-1.5 focus-within:border-cyan-400/50 transition-colors"
+                  className="flex items-center gap-1.5 rounded-xl bg-[#101114] border border-[#252830] px-2.5 py-1.5 focus-within:border-[#B7E34B]/60 transition-colors"
                 >
                   <input
                     type="text"
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
                     placeholder="Ask about Mujeeb..."
-                    className="flex-1 bg-transparent text-[11.5px] text-white placeholder:text-neutral-500 outline-none border-none p-0 focus:ring-0"
+                    className="flex-1 bg-transparent text-[11.5px] text-[#F2F4F8] placeholder:text-[#636978] outline-none border-none p-0 focus:ring-0"
                   />
                   <button
                     type="submit"
                     disabled={isThinking || !chatInput.trim()}
                     aria-label="Send message"
-                    className="p-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 disabled:opacity-35 text-cyan-200 transition-colors"
+                    className="p-1 rounded-lg bg-[#B7E34B] hover:bg-[#c5ec63] disabled:opacity-35 text-[#101114] transition-colors"
                   >
                     <Send className="w-3 h-3" />
                   </button>
@@ -785,9 +1231,9 @@ export function RobotTourGuide() {
               triggerWave(2000);
               soundManager.playClick();
             }}
-            className="pointer-events-auto mb-5 hidden sm:inline-flex items-center gap-2 rounded-full bg-slate-900/85 border border-cyan-400/35 px-3.5 py-2 text-xs font-mono font-bold text-slate-100 shadow-[0_8px_24px_rgba(15,23,42,0.45)] backdrop-blur-xl hover:border-cyan-300/70 hover:text-cyan-200 transition-all"
+            className="pointer-events-auto mb-5 hidden sm:inline-flex items-center gap-2 rounded-full bg-[#191B20]/95 border border-[#252830] px-3.5 py-2 text-xs font-mono font-semibold text-[#F2F4F8] shadow-[0_8px_24px_rgba(0,0,0,0.4)] backdrop-blur-xl hover:border-[#B7E34B]/50 hover:text-[#B7E34B] transition-all"
           >
-            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-[#35C982]" />
             <span>Take a Tour</span>
           </motion.button>
         )}
@@ -802,29 +1248,32 @@ export function RobotTourGuide() {
           soundManager.playClick();
         }}
         aria-label="Toggle robot tour guide"
-        className="pointer-events-auto relative w-[96px] h-[118px] sm:w-[126px] sm:h-[150px] rounded-2xl bg-gradient-to-b from-slate-200/15 via-slate-400/10 to-slate-900/35 border border-white/15 backdrop-blur-md shadow-[0_14px_38px_rgba(15,23,42,0.45)] hover:border-cyan-300/50 transition-all overflow-hidden group"
+        className="pointer-events-auto relative w-[96px] h-[118px] sm:w-[126px] sm:h-[150px] rounded-2xl bg-gradient-to-b from-[#252830]/75 via-[#191B20]/80 to-[#101114]/90 border border-[#252830] backdrop-blur-md shadow-[0_14px_34px_rgba(0,0,0,0.5)] hover:border-[#B7E34B]/50 transition-all overflow-hidden group"
       >
         {!reducedMotion ? (
           <Canvas
-            camera={{ position: [0, 0.22, 4.25], fov: 40 }}
+            camera={{ position: [0, 0.25, 4.6], fov: 40 }}
             dpr={[1, 1.5]}
             gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
           >
-            <ambientLight intensity={0.65} />
-            <directionalLight position={[4, 6, 5]} intensity={2.2} color="#f8fafc" />
-            <directionalLight position={[-4, 2, 3]} intensity={1.4} color="#7dd3fc" />
-            <pointLight position={[0, -1, 2]} intensity={0.85} color="#38bdf8" />
-            {/* Procedural studio reflections so the glossy obsidian shell catches crisp silver-blue rim lights */}
-            <Environment resolution={64} frames={1}>
-              <Lightformer intensity={2.6} position={[0, 4, 3]} scale={[8, 4, 1]} color="#f8fafc" />
-              <Lightformer intensity={1.8} position={[-4, 1, 2]} rotation={[0, Math.PI / 3, 0]} scale={[5, 5, 1]} color="#bae6fd" />
-              <Lightformer intensity={1.5} position={[4, 0, -2]} rotation={[0, -Math.PI / 2, 0]} scale={[5, 5, 1]} color="#cbd5e1" />
+            <hemisphereLight args={["#3a4252", "#0c0d10", 0.6]} />
+            {/* Key light (cool white top-front-right) */}
+            <directionalLight position={[4, 6, 5]} intensity={2.4} color="#f8fafc" />
+            {/* Muted electric-lime rim light tracing the obsidian silhouette */}
+            <pointLight position={[-2.5, 1.5, -2.8]} intensity={3.0} color="#b7e34b" />
+            {/* Subtle warm-silver fill bounce */}
+            <directionalLight position={[-4, 1.5, 3]} intensity={1.0} color="#dbe4c8" />
+            {/* Procedural studio softbox HDRI reflections for clearcoat obsidian chassis */}
+            <Environment resolution={128} frames={1}>
+              <Lightformer intensity={3.0} position={[0, 4.5, 3]} scale={[9, 3.5, 1]} color="#f8fafc" />
+              <Lightformer intensity={2.2} position={[-4.5, 1.2, 2]} rotation={[0, Math.PI / 3, 0]} scale={[6, 4.5, 1]} color="#e2e8f0" />
+              <Lightformer intensity={2.0} position={[4.5, 0.6, -1.5]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 4.5, 1]} color="#b7e34b" />
+              <Lightformer intensity={1.0} position={[0, -3.5, 2]} rotation={[-Math.PI / 2, 0, 0]} scale={[8, 6, 1]} color="#35c982" />
             </Environment>
             <GlossyRobot pointerRef={pointerRef} action={botAction} isTourActive={isOpen} />
-            <ContactShadows position={[0, -1.18, 0]} opacity={0.45} scale={3} blur={2.4} far={2} />
           </Canvas>
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-cyan-300">
+          <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-[#B7E34B]">
             <Compass className="w-7 h-7" />
             <span className="text-[10px] font-mono uppercase tracking-wider">Tour</span>
           </div>

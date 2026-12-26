@@ -67,7 +67,7 @@ export function ContactSection() {
 
   return (
     <section id="contact" className="py-24 md:py-32 relative overflow-hidden bg-transparent">
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent to-blue-500/5 dark:to-blue-900/10 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent to-[#191B20]/40 pointer-events-none" />
       
       <div className="container mx-auto px-6 max-w-5xl relative z-10">
         <motion.div
@@ -77,72 +77,71 @@ export function ContactSection() {
           transition={{ duration: 0.8 }}
           className="text-center mb-16"
         >
-          <h2 className="text-4xl md:text-5xl font-bold tracking-tighter mb-4">
-            Let's build something <span className="text-blue-500">together.</span>
+          <h2 className="text-4xl md:text-5xl font-bold tracking-tighter mb-4 text-[#F2F4F8]">
+            Let's build something <span className="text-[#B7E34B]">together.</span>
           </h2>
-          <p className="text-lg text-neutral-600 dark:text-neutral-400">
+          <p className="text-lg text-[#949AA8]">
             Reach out for freelance opportunities or just to say hi!
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-24">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-16">
           <motion.div
             initial={{ opacity: 0, x: -30 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, margin: "-100px" }}
             transition={{ duration: 0.8, delay: 0.2 }}
-            className="flex flex-col gap-8 p-6 sm:p-8 rounded-3xl bg-white/5 dark:bg-black/20 border border-neutral-200 dark:border-white/10 backdrop-blur-md relative overflow-hidden group hover:shadow-[0_0_15px_rgba(59,130,246,0.1)] transition-shadow duration-500"
+            className="flex flex-col justify-between gap-8 p-6 sm:p-8 rounded-2xl bg-[#191B20] border border-[#252830]"
           >
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
             <div className="relative z-10">
-              <h3 className="text-2xl font-bold mb-2 text-white">Let's Build Something Great Together</h3>
-              <p className="text-sm text-neutral-400 mb-3">
-                I'm currently open for **Full-Time Frontend Roles**, **Freelance Projects**, and **Open Source Collaboration**.
+              <h3 className="text-2xl font-bold mb-2 text-[#F2F4F8]">Start a conversation</h3>
+              <p className="text-sm text-[#949AA8] mb-4 leading-relaxed">
+                Open for Full-Time Frontend / Systems Roles, Freelance Projects, and Open Source Collaboration.
               </p>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-mono text-emerald-400">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#35C982]/10 border border-[#35C982]/25 text-xs font-mono text-[#35C982]">
+                <span className="w-2 h-2 rounded-full bg-[#35C982]" />
                 {data.personal.availabilityStatus}
               </div>
             </div>
             
-            <div className="relative z-10 flex flex-col gap-6 text-sm font-mono">
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[10px] text-neutral-500 uppercase tracking-wider">Email</span>
-                <a href={`mailto:${data.personal.email}`} className="text-base text-blue-400 hover:text-blue-300 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:rounded">
+            <div className="relative z-10 flex flex-col gap-5 text-sm font-mono">
+              <div className="flex flex-col gap-1">
+                <span className="text-[10px] text-[#7c8392] uppercase tracking-wider">Email</span>
+                <a href={`mailto:${data.personal.email}`} className="text-base text-[#B7E34B] hover:text-[#c5ec63] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7E34B] focus-visible:rounded">
                   {data.personal.email}
                 </a>
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[10px] text-neutral-500 uppercase tracking-wider">Location</span>
-                <span className="text-base text-neutral-300">
+              <div className="flex flex-col gap-1">
+                <span className="text-[10px] text-[#7c8392] uppercase tracking-wider">Location</span>
+                <span className="text-base text-[#cbd0dc]">
                   {data.personal.location}
                 </span>
               </div>
 
-              <div className="flex flex-wrap gap-4 pt-4 border-t border-white/10">
+              <div className="flex flex-wrap gap-4 pt-4 border-t border-[#252830]">
                 <a 
                   href={data.personal.github} 
                   target="_blank" 
                   rel="noopener noreferrer" 
-                  className="text-xs text-neutral-400 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:rounded"
+                  className="text-xs text-[#949AA8] hover:text-[#F2F4F8] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7E34B] focus-visible:rounded"
                 >
                   GitHub
                 </a>
-                <span className="text-neutral-700">•</span>
+                <span className="text-[#3a404d]">•</span>
                 <a 
                   href={data.personal.linkedin} 
                   target="_blank" 
                   rel="noopener noreferrer" 
-                  className="text-xs text-neutral-400 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:rounded"
+                  className="text-xs text-[#949AA8] hover:text-[#F2F4F8] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7E34B] focus-visible:rounded"
                 >
                   LinkedIn
                 </a>
-                <span className="text-neutral-700">•</span>
+                <span className="text-[#3a404d]">•</span>
                 <a 
                   href="/resume.pdf" 
                   download 
-                  className="text-xs text-neutral-400 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:rounded"
+                  className="text-xs text-[#949AA8] hover:text-[#F2F4F8] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7E34B] focus-visible:rounded"
                 >
                   Resume
                 </a>
@@ -156,33 +155,33 @@ export function ContactSection() {
             viewport={{ once: true, margin: "-100px" }}
             transition={{ duration: 0.8, delay: 0.4 }}
           >
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-8 rounded-3xl bg-white/50 dark:bg-black/50 backdrop-blur-md border border-neutral-200 dark:border-neutral-800">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-7 sm:p-8 rounded-2xl bg-[#191B20] border border-[#252830]">
               <div className="flex flex-col gap-2">
-                <label htmlFor="name" className="text-sm font-medium ml-1">Name</label>
+                <label htmlFor="name" className="text-xs font-mono uppercase tracking-wider text-[#949AA8] ml-0.5">Name</label>
                 <input
                   required
                   id="name"
                   name="name"
                   type="text"
                   placeholder="John Doe"
-                  className="h-12 px-4 rounded-xl bg-neutral-100 dark:bg-neutral-900 border-none outline-none focus:ring-2 focus:ring-blue-500 transition-shadow"
+                  className="h-11 px-4 rounded-xl bg-[#101114] border border-[#252830] text-[#F2F4F8] placeholder:text-[#636978] outline-none focus:border-[#B7E34B]/60 focus:ring-1 focus:ring-[#B7E34B]/40 transition-colors text-sm"
                 />
               </div>
               
               <div className="flex flex-col gap-2">
-                <label htmlFor="email" className="text-sm font-medium ml-1">Email</label>
+                <label htmlFor="email" className="text-xs font-mono uppercase tracking-wider text-[#949AA8] ml-0.5">Email</label>
                 <input
                   required
                   id="email"
                   name="email"
                   type="email"
                   placeholder="john@example.com"
-                  className="h-12 px-4 rounded-xl bg-neutral-100 dark:bg-neutral-900 border-none outline-none focus:ring-2 focus:ring-blue-500 transition-shadow"
+                  className="h-11 px-4 rounded-xl bg-[#101114] border border-[#252830] text-[#F2F4F8] placeholder:text-[#636978] outline-none focus:border-[#B7E34B]/60 focus:ring-1 focus:ring-[#B7E34B]/40 transition-colors text-sm"
                 />
               </div>
 
-              <div className="flex flex-col gap-2 mb-4">
-                <label htmlFor="message" className="text-sm font-medium ml-1">Message</label>
+              <div className="flex flex-col gap-2 mb-3">
+                <label htmlFor="message" className="text-xs font-mono uppercase tracking-wider text-[#949AA8] ml-0.5">Message</label>
                 <textarea
                   required
                   id="message"
@@ -190,17 +189,17 @@ export function ContactSection() {
                   rows={4}
                   data-lenis-prevent
                   placeholder="Tell me about your project..."
-                  className="p-4 rounded-xl bg-neutral-100 dark:bg-neutral-900 border-none outline-none focus:ring-2 focus:ring-blue-500 transition-shadow resize-none"
+                  className="p-4 rounded-xl bg-[#101114] border border-[#252830] text-[#F2F4F8] placeholder:text-[#636978] outline-none focus:border-[#B7E34B]/60 focus:ring-1 focus:ring-[#B7E34B]/40 transition-colors resize-none text-sm"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="h-12 flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium transition-colors disabled:opacity-70"
+                className="h-12 flex items-center justify-center gap-2 rounded-full bg-[#B7E34B] hover:bg-[#c5ec63] text-[#101114] font-bold text-sm transition-colors disabled:opacity-70"
               >
                 {isSubmitting ? (
-                  <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <span className="w-5 h-5 border-2 border-[#101114]/30 border-t-[#101114] rounded-full animate-spin" />
                 ) : (
                   <>
                     Send Message
@@ -210,7 +209,7 @@ export function ContactSection() {
               </button>
 
               {status === "success" && (
-                <div className="flex items-center gap-2 mt-2 text-green-600 dark:text-green-500 text-sm font-medium">
+                <div className="flex items-center gap-2 mt-2 text-[#35C982] text-sm font-medium">
                   <CheckCircle className="w-4 h-4" />
                   Message sent successfully!
                 </div>

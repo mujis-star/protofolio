@@ -11,7 +11,7 @@ interface SpotlightCardProps extends React.HTMLAttributes<HTMLDivElement> {
 export function SpotlightCard({
   children,
   className = "",
-  spotlightColor = "rgba(59, 130, 246, 0.15)",
+  spotlightColor = "rgba(183, 227, 75, 0.08)",
   ...props
 }: SpotlightCardProps) {
   const divRef = useRef<HTMLDivElement>(null);
@@ -37,7 +37,7 @@ export function SpotlightCard({
       onBlur={handleBlur}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className={`relative rounded-3xl border border-white/10 bg-[#030712]/80 backdrop-blur-md overflow-hidden transition-all duration-300 ${className}`}
+      className={`relative rounded-2xl border border-[#252830] bg-[#191B20] overflow-hidden transition-colors duration-300 hover:border-[#343944] ${className}`}
       {...props}
     >
       {/* Dynamic Spotlight Glow Layer */}
