@@ -131,6 +131,16 @@ export function Navigation() {
 
           {/* Desktop CTAs */}
           <div className="hidden md:flex items-center gap-3">
+            <Link
+              href="/gaming-room"
+              className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-mono font-semibold transition-all duration-300 border ${
+                pathname === "/gaming-room"
+                  ? "bg-[#00ff66]/15 border-[#00ff66]/60 text-[#00ff66]"
+                  : "bg-[#191B20] border-[#252830] text-[#949AA8] hover:text-[#00ff66] hover:border-[#00ff66]/40"
+              }`}
+            >
+              <span>3D Room</span>
+            </Link>
             <button
               type="button"
               onClick={toggleSound}
@@ -203,6 +213,13 @@ export function Navigation() {
           </nav>
 
           <div className="flex flex-col gap-3 mt-6 pt-6 border-t border-white/10">
+            <Link
+              href="/gaming-room"
+              onClick={() => setMobileMenuOpen(false)}
+              className="w-full h-11 flex items-center justify-center gap-2 rounded-xl border border-[#00ff66]/40 bg-[#00ff66]/10 text-[#00ff66] font-mono font-bold text-xs"
+            >
+              3D Gaming Room (WebGL)
+            </Link>
             <Link
               href="#contact"
               onClick={(e) => handleScrollTo(e, "contact")}

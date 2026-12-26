@@ -135,6 +135,8 @@ interface BotModelProps {
   isExiting?: boolean;
   /** Increment to force-retrigger a solo/crew dance even if action stays "dance" */
   actionToken?: number;
+  /** Fired by GSAP only AFTER the final victory pose holds and resets cleanly to idle */
+  onActionComplete?: (completedAction: BotAction) => void;
 }
 
 interface CrewSpec {
@@ -191,6 +193,7 @@ function GlossyRobot({
   isCrewMember = false,
   isExiting = false,
   actionToken = 0,
+  onActionComplete,
 }: BotModelProps) {
   const slotRef = useRef<THREE.Group>(null);
   const rootRef = useRef<THREE.Group>(null);
@@ -206,6 +209,10 @@ function GlossyRobot({
   const thrusterLightRef = useRef<THREE.PointLight>(null);
   const shadowRef = useRef<THREE.Mesh>(null);
   const danceTlRef = useRef<gsap.core.Timeline | null>(null);
+
+  // Also keep a ref to onActionComplete inside GlossyRobot so the GSAP timeline always invokes the latest handler
+  const onCompleteRef = useRef(onActionComplete);
+  onCompleteRef.current = onActionComplete;
 
   // Crew pop-in entrance on mount
   useEffect(() => {
@@ -258,6 +265,10 @@ function GlossyRobot({
     root.userData.isBusy = true;
     danceTlRef.current?.kill();
 
+    // Keep latest callback ref so GSAP onComplete never calls a stale closure
+    const completedType = action;
+    let cancelled = false;
+
     const resetToIdle = (delay = 0) => {
       gsap.to(
         [
@@ -275,12 +286,13 @@ function GlossyRobot({
           x: 0,
           y: 0,
           z: 0,
-          duration: 0.4,
+          duration: 0.45,
           delay,
           ease: "power2.out",
           onComplete: () => {
             body.rotation.set(0, 0, 0);
             root.userData.isBusy = false;
+            if (!cancelled) onCompleteRef.current?.(completedType);
           },
         }
       );
@@ -366,119 +378,102 @@ function GlossyRobot({
       };
     }
 
-    // Subject Three (Kemusan / 科目三) — ~130 BPM -> ~0.23s per half-beat (with optional crew stagger delay)
-    const beat = 0.23;
+    // Full 16-beat (~8.5s) Jamal / Subject Three (Kemusan / 科目三) routine
+    const b = 0.23; // ~130 BPM half-beat
+    const beats = 16;
     const tl = gsap.timeline({
       delay: danceDelay,
-      onComplete: () => resetToIdle(0.8),
+      onComplete: () => resetToIdle(0.7), // Hold final "W" pose for 0.7s before resetting & collapsing crew
     });
     danceTlRef.current = tl;
 
-    // --- PHASE 1: Low wide stance + Knee Dip & Ankle-Roll Swing ---
-    tl.to(root.position, { y: -0.18, duration: beat, ease: "power1.out" }, 0);
-    tl.to(
-      root.position,
-      {
-        y: -0.05,
-        duration: beat,
-        yoyo: true,
-        repeat: 11,
-        ease: "sine.inOut",
-      },
-      beat
-    );
-
-    // Both legs swing left-to-right together (signature Subject Three ankle roll)
-    tl.to(
-      [leftLeg.rotation, rightLeg.rotation],
-      {
-        z: 0.42,
-        x: 0.25,
-        duration: beat * 1.5,
-        yoyo: true,
-        repeat: 7,
-        ease: "power2.inOut",
-      },
+    // 1. Drop into low stance
+    tl.to(root.position, { y: -0.22, duration: b, ease: "power2.out" }, 0).to(
+      body.rotation,
+      { x: 0.22, duration: b, ease: "power2.out" },
       0
     );
 
-    // Slight torso lean/twist opposing the knees
-    tl.to(
-      root.rotation,
-      {
-        z: -0.16,
-        y: 0.34,
-        duration: beat * 1.5,
-        yoyo: true,
-        repeat: 7,
-        ease: "sine.inOut",
-      },
-      0
-    );
+    // 2. Full 16-snap knee-swing + opposing torso lean + crisp arm flick loop
+    // (+Z facing bot: leftArm is -X, rightArm is +X)
+    for (let i = 0; i < beats; i++) {
+      const t = i * (b * 2);
+      const dir = i % 2 === 0 ? 1 : -1;
 
-    // --- PHASE 2: Signature Diagonal Arm Flicks (bot faces +Z: leftArm is -X, rightArm is +X) ---
-    tl.to(leftArm.rotation, { z: -1.15, x: -0.35, duration: beat, ease: "back.out(1.5)" }, 0).to(
-      rightArm.rotation,
-      { z: 0.85, x: 0.65, duration: beat, ease: "back.out(1.5)" },
-      0
-    );
-
-    const swapTimes = [beat * 2, beat * 4, beat * 6, beat * 8, beat * 10];
-    swapTimes.forEach((time, i) => {
-      const flip = i % 2 === 0;
-      tl.to(
-        leftArm.rotation,
-        {
-          z: flip ? 0.55 : -1.15,
-          x: flip ? 0.65 : -0.35,
-          duration: beat * 1.2,
-          ease: "back.out(1.7)",
-        },
-        time
+      tl.to(root.position, { y: -0.28, duration: b * 0.6, ease: "power3.out" }, t).to(
+        root.position,
+        { y: -0.08, duration: b * 0.9, ease: "sine.inOut" },
+        t + b * 0.6
       );
+
       tl.to(
-        rightArm.rotation,
+        [leftLeg.rotation, rightLeg.rotation],
         {
-          z: flip ? 1.15 : -0.55,
-          x: flip ? -0.35 : 0.65,
-          duration: beat * 1.2,
-          ease: "back.out(1.7)",
+          z: dir * 0.48,
+          x: 0.28,
+          duration: b * 1.1,
+          ease: "back.out(1.6)",
         },
-        time
+        t
       );
-      // Aggressive head bob + lean into the groove
+
+      tl.to(
+        body.rotation,
+        {
+          z: -dir * 0.2,
+          y: dir * 0.35,
+          x: 0.24,
+          duration: b * 1.1,
+          ease: "back.out(1.5)",
+        },
+        t
+      );
+
       tl.to(
         head.rotation,
         {
-          x: 0.25,
-          y: flip ? -0.35 : 0.35,
-          z: flip ? 0.2 : -0.2,
-          duration: beat * 1.2,
+          y: -dir * 0.4,
+          z: dir * 0.22,
+          x: 0.18,
+          duration: b,
           ease: "power2.out",
         },
-        time
+        t
       );
-      // Chest core pulse synced to every arm switch
-      if (coreMat) {
-        tl.to(coreMat, { emissiveIntensity: 3.6, duration: 0.08, ease: "power1.out" }, time).to(
-          coreMat,
-          { emissiveIntensity: 1.5, duration: beat * 0.9, ease: "power2.out" },
-          time + 0.08
+
+      if (dir === 1) {
+        tl.to(leftArm.rotation, { z: -1.25, x: -0.4, duration: b * 0.85, ease: "back.out(2)" }, t).to(
+          rightArm.rotation,
+          { z: -0.55, x: 0.72, duration: b * 0.85, ease: "back.out(2)" },
+          t
+        );
+      } else {
+        tl.to(rightArm.rotation, { z: 1.25, x: -0.4, duration: b * 0.85, ease: "back.out(2)" }, t).to(
+          leftArm.rotation,
+          { z: 0.55, x: 0.72, duration: b * 0.85, ease: "back.out(2)" },
+          t
         );
       }
-    });
 
-    // --- PHASE 3: Crisp Final "W" Finish Pose (arms outward & up along +X/-X) ---
-    const finishTime = beat * 12.5;
-    tl.to(root.position, { y: 0.08, duration: 0.2, ease: "back.out(2)" }, finishTime)
-      .to(root.rotation, { x: 0, y: 0, z: 0, duration: 0.2 }, finishTime)
-      .to(body.rotation, { x: 0, y: 0, z: 0, duration: 0.2 }, finishTime)
-      .to([leftLeg.rotation, rightLeg.rotation], { x: 0, z: 0, duration: 0.2 }, finishTime)
-      .to(leftArm.rotation, { z: -2.3, x: -0.2, duration: 0.2, ease: "back.out(2)" }, finishTime)
-      .to(rightArm.rotation, { z: 2.3, x: -0.2, duration: 0.2, ease: "back.out(2)" }, finishTime)
-      .to(head.rotation, { x: -0.1, y: 0, z: 0, duration: 0.2 }, finishTime);
+      if (coreMat) {
+        tl.fromTo(
+          coreMat,
+          { emissiveIntensity: 3.5 },
+          { emissiveIntensity: 1.4, duration: b * 1.2, ease: "power2.out" },
+          t
+        );
+      }
+    }
+
+    // 3. Final crisp "W" victory pose (outward & up along +X/-X)
+    const end = beats * (b * 2);
+    tl.to(root.position, { y: 0.08, duration: 0.2, ease: "back.out(2)" }, end)
+      .to([body.rotation, head.rotation, leftLeg.rotation, rightLeg.rotation], { x: 0, y: 0, z: 0, duration: 0.2 }, end)
+      .to(leftArm.rotation, { z: -2.2, x: -0.15, duration: 0.2, ease: "back.out(2)" }, end)
+      .to(rightArm.rotation, { z: 2.2, x: -0.15, duration: 0.2, ease: "back.out(2)" }, end);
 
     return () => {
+      cancelled = true;
       tl.kill();
       root.userData.isBusy = false;
     };
@@ -888,11 +883,37 @@ export function RobotTourGuide() {
     crewTimersRef.current = [];
   };
 
-  const triggerAction = (nextAction: BotAction, ms = 2200) => {
+  const triggerAction = (nextAction: BotAction, ms?: number) => {
     setBotAction(nextAction);
     setActionToken((prev) => prev + 1);
-    if (actionTimerRef.current) clearTimeout(actionTimerRef.current);
-    actionTimerRef.current = setTimeout(() => setBotAction("idle"), ms);
+    if (actionTimerRef.current) {
+      clearTimeout(actionTimerRef.current);
+      actionTimerRef.current = null;
+    }
+    if (ms && ms > 0) {
+      actionTimerRef.current = setTimeout(() => setBotAction("idle"), ms);
+    }
+  };
+
+  // Called by the lead bot's GSAP timeline ONLY after the full routine + W pose hold completes
+  const onActionCompleteRef = useRef<(a: BotAction) => void>(() => {});
+  onActionCompleteRef.current = (completedAction: BotAction) => {
+    setBotAction("idle");
+    if (completedAction === "dance" && showCrew) {
+      clearCrewTimers();
+      setIsCrewExiting(true);
+      crewTimersRef.current.push(
+        setTimeout(() => {
+          setShowCrew(false);
+          setIsCrewExiting(false);
+          setIsSquadStageOpen(false);
+        }, 320)
+      );
+    }
+  };
+
+  const handleLeadActionComplete = (completedAction: BotAction) => {
+    onActionCompleteRef.current(completedAction);
   };
 
   const handleDanceChoice = (withFriends: boolean) => {
@@ -905,41 +926,25 @@ export function RobotTourGuide() {
       setMessages((prev) => [
         ...prev,
         { role: "user", content: "Call friends" },
-        { role: "assistant", content: "Say less! *calling the squad... initiating crew Subject Three*" },
+        { role: "assistant", content: "Say less! *calling the squad... full 16-beat crew Subject Three!*" },
       ]);
       setIsSquadStageOpen(true);
       setIsCrewExiting(false);
       setShowCrew(true);
 
-      // Start dance after stage expands & crew pops in
+      // Wait briefly for stage expansion + crew pop-in, then start everyone together
       crewTimersRef.current.push(
         setTimeout(() => {
-          triggerAction("dance", 4900);
-        }, 380)
-      );
-
-      // Shrink crew out cleanly after final "W" finish pose
-      crewTimersRef.current.push(
-        setTimeout(() => {
-          setIsCrewExiting(true);
-        }, 5000)
-      );
-
-      // Unmount crew & collapse stage back to sleek corner size
-      crewTimersRef.current.push(
-        setTimeout(() => {
-          setShowCrew(false);
-          setIsCrewExiting(false);
-          setIsSquadStageOpen(false);
-        }, 5320)
+          triggerAction("dance"); // No hardcoded end timeout — GSAP onActionComplete collapses the stage!
+        }, 420)
       );
     } else {
       setMessages((prev) => [
         ...prev,
         { role: "user", content: "Dance alone" },
-        { role: "assistant", content: "Got it — solo showcase! *initiating Subject Three*" },
+        { role: "assistant", content: "Got it — full solo Subject Three showcase!" },
       ]);
-      triggerAction("dance", 4900);
+      triggerAction("dance"); // Driven solely by GSAP onActionComplete
     }
   };
 
@@ -1503,6 +1508,7 @@ export function RobotTourGuide() {
               accentColor="#b7e34b"
               eyeColor="#d2f76a"
               mouthColor="#35c982"
+              onActionComplete={handleLeadActionComplete}
             />
 
             {/* Backup Street Dance Crew (V-formation pop-in with staggered Subject Three timing) */}
