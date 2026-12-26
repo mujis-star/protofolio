@@ -103,7 +103,7 @@ function InteractiveTerminal() {
         response = "System Uptime: 42 days, 14 hours, 18 min\nActive Sessions: 32 authenticated users\nMemory Usage: 4.8 GB / 16.0 GB (30%)\nStatus: ALL SERVICES HEALTHY";
         break;
       case "projects":
-        response = "Live Deployments:\n01 ITQAN Friends: itqan-friends.vercel.app (Next.js + Firebase)\n02 Lab Provisioning: Unattended batch installation suite\n03 FOG & NFS: Centralized network imaging & LVM storage\n04 pfSense & RADIUS: Firewall, captive portal & Samba AD\n05 Reelagram: Media application with Firebase Auth/Firestore";
+        response = "Live Deployments:\n01 Synapse (v4.11.9.6): Cross-platform classroom, BYOD & NetWatch suite (40 nodes)\n02 DiGiHub Print Portal: print.digihub.net (Campus print & Canon iR2224 portal)\n03 DIGIHUB Computing Lab: lab.digihub.net (3D digital twin & 23-node telemetry)\n04 DIGIHUB Telemetry 2.0: watcher.digihub.net (pfSense DNS syslog & compliance)\n05 ITQAN Friends: itqan-friends.vercel.app (Next.js + Firebase)\n06 Lab Provisioning: Unattended batch installation suite\n07 FOG & NFS: Centralized network imaging & LVM storage";
         break;
       case "resume":
         response = "Opening verified resume: /resume.pdf";
@@ -225,8 +225,10 @@ export function HeroSection() {
                 <span>Firebase</span>
                 <span className="text-neutral-600">•</span>
                 <span>FOG Server</span>
+                <span className="text-neutral-600">•</span>
+                <span>AI Tools</span>
               </div>
-              <p className="text-lg md:text-xl font-medium text-neutral-200 dark:text-neutral-200 max-w-xl leading-relaxed">
+              <p className="text-sm md:text-base font-normal text-neutral-300 max-w-md leading-relaxed">
                 {data.personal.bio}
               </p>
             </motion.div>
@@ -326,7 +328,7 @@ export function HeroSection() {
               <div className="relative flex-1 p-4 sm:p-6 overflow-hidden flex flex-col justify-between">
                 {/* Profile background subtle layer */}
                 <div className="absolute inset-0 z-0 pointer-events-none opacity-20">
-                  <img src="/profile.jpg" alt="" className="w-full h-full object-cover object-top grayscale" />
+                  <img src="/profile.jpg?v=2" alt="" className="w-full h-full object-cover object-[50%_25%] grayscale" />
                   <div className="absolute inset-0 bg-[#030712]/80" />
                 </div>
                 

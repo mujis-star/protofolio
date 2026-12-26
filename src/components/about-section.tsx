@@ -100,9 +100,9 @@ export function AboutSection() {
           
           <div ref={imageRef} className="relative aspect-square md:aspect-[4/5] rounded-3xl overflow-hidden bg-neutral-900 border border-white/10 shadow-[0_0_40px_rgba(59,130,246,0.15)] flex items-center justify-center group">
             <img 
-              src="/profile.jpg" 
+              src="/profile.jpg?v=2" 
               alt="Mujeeb Rahman, Computer Lab Assistant and Systems Engineer" 
-              className="absolute inset-0 w-full h-full object-cover object-top filter brightness-[1.02] contrast-[1.05] group-hover:scale-105 transition-transform duration-700 ease-out"
+              className="absolute inset-0 w-full h-full object-cover object-[50%_25%] filter brightness-[1.02] contrast-[1.05] group-hover:scale-105 transition-transform duration-700 ease-out"
             />
             {/* Elegant vignette and subtle border ring */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />

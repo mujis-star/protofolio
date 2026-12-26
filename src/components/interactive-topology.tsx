@@ -57,7 +57,7 @@ const NODES: Record<string, NodeDetail> = {
     role: "Public Web Deployments",
     ip: "Edge CDN Anycast",
     status: "ONLINE",
-    description: "Production web applications (ITQAN Friends, Reelagram, Portfolio) deployed with sub-second latency.",
+    description: "Production web applications (DiGiHub Print Portal, DIGIHUB Computing Lab, ITQAN Friends, Portfolio) deployed with sub-second latency.",
     tools: ["Next.js App Router", "Firebase Auth / Firestore", "Vercel CDN", "Google Search Console"],
   },
 };

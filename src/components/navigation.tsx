@@ -91,7 +91,7 @@ export function Navigation() {
         initial={{ y: -100, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        className={`fixed top-4 sm:top-6 left-0 right-0 mx-auto z-50 w-[95%] max-w-5xl transition-all duration-300 rounded-full border border-white/10 ${
+        className={`fixed top-4 sm:top-6 left-0 right-0 mx-auto z-50 w-[95%] max-w-6xl transition-all duration-300 rounded-full border border-white/10 ${
           scrolled || mobileMenuOpen
             ? "bg-black/80 backdrop-blur-xl shadow-[0_10px_30px_rgba(0,0,0,0.8)]"
             : "bg-black/40 backdrop-blur-md shadow-[0_5px_20px_rgba(0,0,0,0.5)]"
@@ -106,7 +106,7 @@ export function Navigation() {
           </Link>
 
           {/* Desktop Links */}
-          <nav aria-label="Main Navigation" className="hidden md:flex items-center gap-8 absolute left-1/2 -translate-x-1/2">
+          <nav aria-label="Main Navigation" className="hidden md:flex items-center gap-4 lg:gap-7">
             {navLinks.map((link) => {
               const targetId = link.href.replace("#", "");
               const isActive = activeSection === targetId;

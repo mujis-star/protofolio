@@ -60,7 +60,11 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
           const merged = {
             ...defaultData,
             ...fetched,
-            personal: { ...defaultData.personal, ...fetched?.personal },
+            personal: {
+              ...defaultData.personal,
+              ...fetched?.personal,
+              bio: defaultData.personal.bio,
+            },
             about: defaultData.about,
             skills: defaultData.skills,
             projects: defaultData.projects,

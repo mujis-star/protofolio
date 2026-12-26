@@ -60,30 +60,34 @@ function CyberCore() {
   });
 
   return (
-    <Float speed={2} rotationIntensity={0.5} floatIntensity={1}>
-      <TorusKnot ref={mesh1} args={[9, 1.5, 256, 32]} position={[10, 0, -15]}>
+    <Float speed={2} rotationIntensity={0.45} floatIntensity={0.85}>
+      <TorusKnot ref={mesh1} args={[9, 1.5, 256, 32]} position={[14, 0, -22]}>
         <MeshDistortMaterial
           ref={mat1}
           color="#3b82f6"
-          emissive="#8b5cf6"
-          emissiveIntensity={0.8}
+          emissive="#6366f1"
+          emissiveIntensity={0.35}
           wireframe
-          distort={0.4}
-          speed={2}
+          transparent
+          opacity={0.2}
+          distort={0.28}
+          speed={1.5}
           roughness={0.2}
-          metalness={1}
+          metalness={0.9}
         />
       </TorusKnot>
 
-      <TorusKnot ref={mesh2} args={[12, 0.5, 128, 32]} position={[-15, 10, -20]}>
+      <TorusKnot ref={mesh2} args={[12, 0.5, 128, 32]} position={[-18, 12, -28]}>
         <MeshDistortMaterial
           ref={mat2}
-          color="#06b6d4"
+          color="#0ea5e9"
           emissive="#06b6d4"
-          emissiveIntensity={0.9}
+          emissiveIntensity={0.32}
           wireframe
-          distort={0.2}
-          speed={1.5}
+          transparent
+          opacity={0.18}
+          distort={0.16}
+          speed={1.2}
         />
       </TorusKnot>
     </Float>
@@ -97,24 +101,33 @@ export function AnimatedBackground() {
     setMounted(true);
   }, []);
 
-  if (!mounted) return <div className="fixed inset-0 z-[-2] bg-[#030712]" />;
+  if (!mounted) {
+    return (
+      <div
+        className="fixed inset-0 z-[-2]"
+        style={{ background: "radial-gradient(ellipse 100% 80% at 50% 0%, #1a2438 0%, #0f172a 55%, #0c1220 100%)" }}
+      />
+    );
+  }
 
   return (
-    <div className="fixed inset-0 z-[-2] pointer-events-none bg-[#030712]">
+    <div
+      className="fixed inset-0 z-[-2] pointer-events-none"
+      style={{ background: "radial-gradient(ellipse 100% 80% at 50% 0%, #1a2438 0%, #0f172a 55%, #0c1220 100%)" }}
+    >
       <Canvas camera={{ position: [0, 0, 10], fov: 60 }} dpr={[1, 2]}>
         <ScrollCamera />
-        <ambientLight intensity={0.2} />
-        <directionalLight position={[10, 10, 5]} intensity={2} color="#e879f9" />
-        <directionalLight position={[-10, -10, -5]} intensity={2} color="#06b6d4" />
+        <ambientLight intensity={0.32} />
+        <directionalLight position={[10, 10, 5]} intensity={1.5} color="#93c5fd" />
+        <directionalLight position={[-10, -10, -5]} intensity={1.2} color="#22d3ee" />
         
         <CyberCore />
-        <Stars radius={100} depth={50} count={3000} factor={4} saturation={1} fade speed={2} />
+        <Stars radius={100} depth={50} count={1800} factor={2.8} saturation={0.2} fade speed={1.1} />
       </Canvas>
       
-      {/* Intense Glowing Overlay for Gaming Vibe */}
-      <div className="absolute inset-0 bg-gradient-to-tr from-blue-900/20 via-transparent to-purple-900/20 mix-blend-screen pointer-events-none" />
-      {/* Dark Vignette to keep text readable */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,#030712_100%)] pointer-events-none opacity-80" />
+      {/* Crisp subtle cobalt accent — zero milky haze */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_40%_at_75%_20%,rgba(59,130,246,0.08),transparent_65%)] pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(8,12,22,0.55)_100%)] pointer-events-none" />
     </div>
   );
 }

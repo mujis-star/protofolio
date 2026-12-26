@@ -34,11 +34,12 @@ function Starfield() {
       <Points ref={ref} positions={sphere} stride={3} frustumCulled={false}>
         <PointMaterial
           transparent
-          color="#3b82f6"
-          size={0.05}
+          color="#cbd5e1"
+          size={0.045}
           sizeAttenuation={true}
           depthWrite={false}
-          blending={2} // Additive blending for that glowing cyber look
+          opacity={0.65}
+          blending={2} // Additive blending for soft luminous silver-blue dust
         />
       </Points>
     </group>
@@ -61,7 +62,7 @@ export function ThreeBackground() {
   if (prefersReducedMotion) return null;
 
   return (
-    <div className="fixed inset-0 w-full h-full z-0 pointer-events-none opacity-60">
+    <div className="fixed inset-0 w-full h-full z-0 pointer-events-none opacity-40">
       <Canvas camera={{ position: [0, 0, 5] }}>
         <Starfield />
       </Canvas>

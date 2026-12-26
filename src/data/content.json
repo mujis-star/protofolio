@@ -3,7 +3,7 @@
     "name": "Mujeeb Rahman",
     "role": "Computer Lab Assistant | Systems & Network Administration | Web Deployment",
     "location": "Kannur, Kerala, India",
-    "bio": "Computer lab assistant and student administrator with hands-on experience maintaining workstations, automating lab-wide software deployments, configuring network firewalls, and deploying full-stack web applications.",
+    "bio": "Lab assistant & builder turning campus networks, web portals, and AI tools into fast, reliable systems.",
     "email": "mujee00012@gmail.com",
     "phone": "9746613860",
     "github": "https://github.com/mujis-star",
@@ -13,7 +13,8 @@
   "about": {
     "paragraphs": [
       "I am a student and computer lab assistant based in Kannur, Kerala, managing day-to-day lab operations, terminal maintenance, and multi-system deployment pipelines.",
-      "My technical foundation bridges physical infrastructure (pfSense firewalls, Samba Active Directory, FOG Server imaging, custom workstation assembly) with modern web engineering (JavaScript, Next.js, Firebase Auth/Firestore, and automated Vercel workflows)."
+      "My technical foundation bridges physical infrastructure (pfSense firewalls, Samba Active Directory, FOG Server imaging, custom workstation assembly) with modern web engineering (JavaScript, Next.js, Firebase Auth/Firestore, and automated Vercel workflows).",
+      "I also actively leverage AI tools and modern automation workflows—from AI coding assistants and prompt engineering to research, troubleshooting, and AI-assisted design—to ship faster and solve complex problems efficiently."
     ],
     "engineeringPrinciples": [
       { "title": "Zero-Touch Silent Provisioning" },
@@ -44,9 +45,88 @@
     {
       "category": "Design & Multimedia",
       "items": ["Adobe Creative Cloud", "Filmora & Premiere", "Canva", "A3 Tabloid Editorial Layout", "Video Subtitling", "Vector & Print Production"]
+    },
+    {
+      "category": "AI Tools & Modern Workflows",
+      "items": ["ChatGPT, Gemini & Claude", "AI Coding Assistants (Copilot, Cursor)", "Prompt Engineering & Research", "AI Workflow Automation", "AI Image & Media Generation", "Rapid Prototyping & Documentation"]
     }
   ],
   "projects": [
+    {
+      "id": "synapse",
+      "title": "Synapse (v4.11.9.6) — Classroom & Fleet Suite",
+      "category": "Systems Automation, Endpoint Control & Security",
+      "featured": true,
+      "tags": ["Automation", "Windows Batch", "Linux", "Security", "SysAdmin"],
+      "description": "Custom cross-platform campus lab & BYOD management suite (v4.11.9.6) with silent Windows/Linux installers, key-based teacher authentication, privacy toggles for student laptops, a PowerShell auto-updater pushing 21 modular plugins, NetWatch monitoring across 40 endpoints, and Ubuntu AD/hardening scripts.",
+      "overview": "Engineered the Synapse deployment & fleet orchestration repository combining dual-OS BYOD and Lab installers, asymmetric master/client trust, teacher enforcement tools, automated silent client updates (DigiAgent / SynapseAgent), policy/theme customization, and NetWatch fleet telemetry across 40 lab & BYOD workstations.",
+      "role": "Creator, Systems Architect & Fleet Deployment Lead",
+      "problem": "Managing both fixed institutional lab PCs and student-owned BYOD laptops across Windows and Ubuntu Linux required consistent classroom policies, privacy controls outside class hours, tamper-resistant uninstallation, and reliable zero-touch updates.",
+      "solution": "Built a unified multi-OS deployment suite with separate Lab and BYOD installers, one-click privacy ON/OFF toggles, teacher enforce/release/uninstall utilities, a PowerShell silent auto-updater reading JSON release manifests (with 21 modular plugins including screenlock, filetransfer, remoteaccess, LDAP, powercontrol, and webapi), plus Ubuntu AD join and hardening automation.",
+      "architecture": "Windows & Linux installers (BYOD + Lab) → Asymmetric public-key trust model → PowerShell auto-update engine (client_version.json + payload DLLs/binaries/custom Qt theme/blocker policy + 21 plugins) → NetWatch scheduled task telemetry (40 host JSON snapshots & alert logs) + Ubuntu hardening & Samba AD join scripts.",
+      "challenges": "Keeping version rollouts and endpoint lists clean across mixed Windows/Ubuntu fleets and BYOD networks—solved in v4.11.9.6 by adding deduplicate_computers() to eliminate IP/hostname duplicates while preserving lab node naming.",
+      "outcome": "Active campus fleet platform (v4.11.9.6) orchestrating 40 monitored endpoints with automated silent updates, 21 modular classroom control plugins, cross-platform privacy controls, and Ubuntu AD/policy sync scripts.",
+      "lessonsLearned": "Designing cross-platform endpoint packaging, asymmetric key trust hierarchies, silent PowerShell auto-update pipelines, modular plugin distribution, and fleet-wide Linux hardening workflows.",
+      "image": "/images/projects/synapse.jpg",
+      "techStack": ["PowerShell", "Windows Batch", "Linux Bash", "VNC / LDAP", "NetWatch", "Qt Theme (QSS)", "Ubuntu AD"]
+    },
+    {
+      "id": "digihub-print-portal",
+      "title": "DiGiHub Print Portal",
+      "category": "Web Deployment & Campus Print Automation",
+      "featured": true,
+      "tags": ["Web App", "Print Automation", "Cloud Drives", "Live"],
+      "description": "Campus self-service printing portal for uploading and printing A4 and A3 documents directly from the browser, with live Canon iR2224 printer status monitoring, duplex settings, Google Drive & OneDrive imports, and a 1-click browser extension installer.",
+      "overview": "Built the DiGiHub Print Portal (print.digihub.net) to streamline campus document printing with a guided Upload → Settings → Print workflow, job history, reusable presets, live toner/sleep alerts, and transparent per-sheet pricing (₹3 / sheet).",
+      "role": "Creator & Systems/Web Developer",
+      "problem": "Students and staff relied on manual file transfers and shared lab PCs just to print A4/A3 documents, with no live visibility into printer availability or toner status.",
+      "solution": "Created a centralized browser-based print portal featuring drag-and-drop uploads, Computer / Google Drive / OneDrive import options, duplex long-edge configuration, live Canon iR2224 status & toner alerts, presets, command search (Ctrl+K), and a 1-click auto-install (.bat) browser extension.",
+      "architecture": "Web portal with guided 3-step print queue (Upload → Settings → Print), live printer telemetry banner for CANON_DUPLEX (Canon iR2224), cloud file picker integrations (Google Drive, OneDrive), job history/presets, and browser extension deployment.",
+      "challenges": "Integrating direct browser printing with network duplex printers (Canon iR2224) while surfacing real-time sleep-mode and low-toner telemetry cleanly for everyday campus users.",
+      "outcome": "Live at print.digihub.net supporting campus-wide A4 & A3 printing with transparent sheet calculation (₹3/sheet), print presets, and direct browser integration.",
+      "lessonsLearned": "Designing self-service internal tools with live hardware status feedback, intuitive step-by-step UX, and frictionless 1-click Windows batch helper installation.",
+      "image": "/images/projects/digihub-print.jpg",
+      "link": "https://print.digihub.net",
+      "techStack": ["Canon iR2224", "Google Drive", "OneDrive", "Batch Auto-Install", "Web Portal"]
+    },
+    {
+      "id": "digihub-computing-lab",
+      "title": "DIGIHUB Computing Lab (3D Digital Twin)",
+      "category": "Interactive 3D Tour & Lab Systems",
+      "featured": true,
+      "tags": ["3D Tour", "Web", "Telemetry", "Lab Systems"],
+      "description": "Interactive 3D digital twin and verified telemetry showcase for the DIGIHUB Computing Lab—featuring 23/23 verified AMD Ryzen workstations (16 GB DDR RAM, NVMe storage), 133+ deployed software suites, a 1.0 Gbps zero-trust network fabric, and dedicated Student Lookup & Staff Portals.",
+      "overview": "Designed and built lab.digihub.net, an interactive scroll-driven 3D tour presenting the DIGIHUB Computing Lab's hardware stations, holographic software core, station pods, software catalog, server core, and network infrastructure.",
+      "role": "Creator, Lab Administrator & Web Developer",
+      "problem": "Students and visitors had no unified digital overview to explore available lab workstations, verify installed software packages across 133+ suites, or inspect live lab infrastructure.",
+      "solution": "Built an interactive 3D facility portal with Scroll Tour navigation, Dark/Light mode toggle, dedicated sections for Software Core, Station Pods, Software Catalog, Server Core, and Infrastructure, plus separate Student Lookup and Staff Portals.",
+      "architecture": "Interactive 3D viewport with scroll-driven tour sections, verified telemetry dashboard (23/23 workstations, 133+ software suites, 16 GB RAM/node, 1.0 Gbps zero-trust network), public student lookup interface, and authenticated staff portal.",
+      "challenges": "Presenting detailed workstation specs, 133+ enterprise software suites, and network infrastructure smoothly inside an interactive 3D environment with fast navigation.",
+      "outcome": "Live at lab.digihub.net delivering a verified digital overview of all 23 AMD Ryzen workstations and 133+ deployed software suites across Creative, Development, Engineering, and Assessment categories.",
+      "lessonsLearned": "Combining real lab telemetry and hardware administration with engaging 3D web storytelling and clear role-separated portals for students and staff.",
+      "image": "/images/projects/digihub-lab.jpg",
+      "link": "https://lab.digihub.net",
+      "techStack": ["3D Digital Twin", "Scroll Tour", "Lab Telemetry", "Zero-Trust Network", "Dark/Light Mode"]
+    },
+    {
+      "id": "digihub-telemetry",
+      "title": "DIGIHUB Telemetry 2.0",
+      "category": "Networking, DNS Telemetry & Compliance",
+      "featured": true,
+      "tags": ["pfSense", "Networking", "Syslog", "Security", "MariaDB"],
+      "description": "Authorized campus network telemetry and DNS correlation platform (watcher.digihub.net) ingesting live pfSense Unbound syslog streams over UDP:5140—tracking 44 registered devices, 508 pre-synced FreeRADIUS/Active Directory student accounts, millions of correlated DNS events, and DPDP Act-compliant audit trails with zero payload decryption.",
+      "overview": "Built DIGIHUB Telemetry 2.0 (watcher.digihub.net) to give campus administrators transparent, privacy-first DNS routing visibility across Wi-Fi (VLAN 30) and Computer Lab (VLAN 1) subnets, complete with a device registry, quarantine safeguards, 60-day automated retention, and cryptographically timestamped admin audit logs.",
+      "role": "Systems Architect, Network Admin & Full-Stack Developer",
+      "problem": "Managing campus network accountability across Wi-Fi and lab VLANs without invasive deep packet inspection required attributing DNS routing events to authorized devices and student accounts cleanly and compliantly.",
+      "solution": "Engineered a live Syslog UDP Receiver (port 5140) feeding MariaDB telemetry storage and a role-gated dashboard gateway, pre-syncing 508 FreeRADIUS/Active Directory accounts for one-click hardware mapping while isolating unregistered devices in a quarantined safeguards pool.",
+      "architecture": "pfSense Unbound (192.168.1.1) capturing DNS activity across VLAN 30 (192.168.30.0/24) and VLAN 1 (192.168.1.0/24) → Syslog UDP Receiver (0.0.0.0:5140) → MariaDB Telemetry Storage (127.0.0.1:3306) with daily 00:00 UTC 60-day retention timer → Dashboard Gateway (TCP:8788) with SUPER_ADMIN audit logging.",
+      "challenges": "Correlating millions of live DNS lookup events (4.1M+ attributed, 5.8M+ quarantined) accurately against authorized physical registries while enforcing zero payload decryption and isolating unregistered hardware automatically.",
+      "outcome": "Live at watcher.digihub.net monitoring 44/44 registered devices, 42 signed authorizations, 508 synced student accounts, 4.1M+ correlated DNS events, and 5.8M+ quarantined safeguard events with DPDP Act compliance.",
+      "lessonsLearned": "Designing privacy-first network observability pipelines with high-volume syslog ingestion, VLAN subnet attribution, MariaDB retention automation, and tamper-evident administrative audit trails.",
+      "image": "/images/projects/digihub-telemetry.jpg",
+      "link": "https://watcher.digihub.net",
+      "techStack": ["pfSense Unbound", "Syslog UDP", "MariaDB", "FreeRADIUS", "Active Directory", "VLANs"]
+    },
     {
       "id": "itqan-friends",
       "title": "ITQAN Friends Web Portal",
@@ -149,31 +229,6 @@
       "techStack": ["pfSense", "RADIUS", "Samba AD", "VLANs", "Firewall"]
     },
     {
-      "id": "reelagram",
-      "title": "Reelagram Media Platform",
-      "category": "Full-Stack Web Application",
-      "featured": false,
-      "tags": ["Firebase", "JavaScript", "Auth", "Firestore"],
-      "description": "Full-stack media web application featuring user authentication, Firestore real-time database feeds, and responsive media handling.",
-      "overview": "Built a full-stack media platform implementing Firebase Authentication, Firestore document collections, and modern front-end state management.",
-      "role": "Full-Stack Developer",
-      "problem": "Designing an interactive media platform requiring fast user authentication, secure data rules, and real-time feed updates.",
-      "solution": "Engineered a responsive web client integrated with Firebase Auth for email/password sessions and Firestore security rules to protect user data.",
-      "architecture": "JavaScript/React front-end with responsive UI. Firebase Authentication for user accounts. Firestore NoSQL database for post feeds and metadata.",
-      "challenges": "Optimizing real-time listener queries and client-side media rendering to keep mobile performance smooth.",
-      "performance": {
-        "lighthouse": 96,
-        "accessibility": 98,
-        "seo": 100,
-        "bestPractices": 100
-      },
-      "outcome": "Achieved seamless authentication flows and instant Firestore sync across connected client sessions.",
-      "lessonsLearned": "Learned secure Firestore security rules syntax and real-time state synchronization in single-page applications.",
-      "image": "/images/projects/aura.png",
-      "github": "https://github.com/mujis-star",
-      "techStack": ["JavaScript", "Firebase Auth", "Firestore", "Tailwind CSS"]
-    },
-    {
       "id": "itqan-artfeast",
       "title": "Itqan Artfeast Web Architecture",
       "category": "Repository Governance & Deployment",
@@ -216,7 +271,7 @@
       "role": "Web Deployment & Media Lead",
       "company": "Community Web Portals",
       "period": "2024 - Present",
-      "description": "Engineered, deployed, and maintained full-stack web applications (Itqan Friends, Reelagram, Itqan Artfeast) using Next.js, Firebase Auth/Firestore, Git CI/CD, and Vercel edge infrastructure."
+      "description": "Engineered, deployed, and maintained full-stack web applications (DiGiHub Print Portal, DIGIHUB Computing Lab, ITQAN Friends, Itqan Artfeast) using Next.js, Firebase Auth/Firestore, Git CI/CD, and Vercel edge infrastructure."
     }
   ],
   "achievements": [
@@ -285,6 +340,10 @@
     {
       "question": "What design and multimedia work do you produce?",
       "answer": "I design A3 tabloid editorial print layouts, organizational event posters, and digital graphics using Adobe Creative Cloud and Canva, alongside video editing and subtitling in Filmora and Premiere."
+    },
+    {
+      "question": "Do you use AI tools in your development and daily workflow?",
+      "answer": "Yes—I regularly work with modern AI tools like ChatGPT, Gemini, Claude, and AI coding assistants for rapid prototyping, debugging, system documentation, research, workflow automation, and creative asset generation."
     }
   ],
   "gallery": [

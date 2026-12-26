@@ -9,13 +9,10 @@ import { TechStack } from "@/components/tech-stack";
 import { ProjectsSection } from "@/components/projects-section";
 import { ExperienceSection } from "@/components/experience-section";
 import { AchievementsSection } from "@/components/achievements-section";
-import { GallerySection } from "@/components/gallery-section";
-import { FAQSection } from "@/components/faq-section";
 import { ContactSection } from "@/components/contact-section";
 import { GitHubActivity } from "@/components/github-activity";
-import { ProcessSection } from "@/components/process-section";
 import { ArchitectureSection } from "@/components/architecture-section";
-import { Testimonials } from "@/components/testimonials";
+import { RobotTourGuide } from "@/components/robot-tour-guide";
 
 export default function Home() {
   const [isLoading, setIsLoading] = useState(true);
@@ -54,16 +51,14 @@ export default function Home() {
         <ServicesSection />
         <TechStack />
         <ArchitectureSection />
-        <ProcessSection />
         <AchievementsSection />
         <ProjectsSection />
         <ExperienceSection />
         <GitHubActivity />
-        <Testimonials />
-        <GallerySection />
-        <FAQSection />
         <ContactSection />
       </div>
+
+      {!isLoading && <RobotTourGuide />}
     </>
   );
 }
