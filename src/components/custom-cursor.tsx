@@ -29,6 +29,91 @@ interface HoveredRect {
   w: number;
   h: number;
   label?: string;
+  meta?: string;
+  status?: string;
+}
+
+function deriveTargetDetails(el: HTMLElement): {
+  label?: string;
+  meta?: string;
+  status?: string;
+} {
+  const customLabel = el.getAttribute("data-cursor-label")?.trim();
+  const customMeta = el.getAttribute("data-cursor-meta")?.trim();
+  const customStatus = el.getAttribute("data-cursor-status")?.trim();
+
+  const clampText = (s: string, max: number) =>
+    s.length > max ? `${s.slice(0, max - 1).trim()}…` : s;
+
+  if (customLabel) {
+    return {
+      label: clampText(customLabel.toUpperCase(), 32),
+      meta: customMeta ? clampText(customMeta.toUpperCase(), 48) : undefined,
+      status: customStatus ? clampText(customStatus.toUpperCase(), 10) : "LOCKED",
+    };
+  }
+
+  const rawText = (
+    el.getAttribute("aria-label") ||
+    el.getAttribute("title") ||
+    el.textContent ||
+    ""
+  )
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const shortText =
+    rawText.length > 28 ? `${rawText.slice(0, 26).trim()}…` : rawText;
+
+  if (el instanceof HTMLAnchorElement) {
+    const href = el.getAttribute("href") || "";
+    let meta = "NAVIGATE";
+    let status = "LINK";
+
+    if (href.startsWith("http")) {
+      try {
+        meta = `EXT · ${new URL(href).hostname.replace(/^www\./, "")}`;
+      } catch {
+        meta = "EXTERNAL";
+      }
+      status = "OPEN";
+    } else if (href.startsWith("#")) {
+      meta = `SECTION · ${href}`;
+      status = "JUMP";
+    } else if (href.startsWith("mailto:")) {
+      meta = "EMAIL DISPATCH";
+      status = "SEND";
+    } else if (href.startsWith("tel:")) {
+      meta = "DIRECT CALL";
+      status = "DIAL";
+    } else if (href.endsWith(".pdf")) {
+      meta = `DOC · ${href.split("/").pop() || "PDF"}`;
+      status = "FILE";
+    } else if (href.startsWith("/")) {
+      meta = `ROUTE · ${href}`;
+      status = "OPEN";
+    }
+
+    return {
+      label: (shortText || "LINK").toUpperCase(),
+      meta: customMeta ? customMeta.toUpperCase() : meta.toUpperCase(),
+      status: customStatus ? customStatus.toUpperCase() : status,
+    };
+  }
+
+  if (el.tagName === "BUTTON" || el.getAttribute("role") === "button") {
+    return {
+      label: (shortText || "CONTROL").toUpperCase(),
+      meta: customMeta ? customMeta.toUpperCase() : "INTERACTIVE",
+      status: customStatus ? customStatus.toUpperCase() : "ACTION",
+    };
+  }
+
+  return {
+    label: (shortText || "TARGET").toUpperCase(),
+    meta: customMeta ? customMeta.toUpperCase() : "INSPECT",
+    status: customStatus ? customStatus.toUpperCase() : "LOCKED",
+  };
 }
 
 function lerpAngle(current: number, target: number, factor: number) {
@@ -192,15 +277,20 @@ export function CustomCursor() {
       const interactiveEl = el.closest(INTERACTIVE_SELECTOR);
       if (interactiveEl instanceof HTMLElement) {
         const rect = interactiveEl.getBoundingClientRect();
-        // Avoid snapping to huge full-screen wrappers
-        if (rect.width > 0 && rect.height > 0 && rect.width < W * 0.85 && rect.height < H * 0.65) {
-          const customLabel = interactiveEl.getAttribute("data-cursor-label") || undefined;
+        // Avoid snapping to huge full-screen wrappers or tiny accidental elements
+        if (
+          rect.width >= 14 &&
+          rect.height >= 14 &&
+          rect.width < W * 0.88 &&
+          rect.height < H * 0.82
+        ) {
+          const details = deriveTargetDetails(interactiveEl);
           hoveredRect = {
             x: rect.left,
             y: rect.top,
             w: rect.width,
             h: rect.height,
-            label: customLabel,
+            ...details,
           };
           return;
         }
@@ -352,7 +442,11 @@ export function CustomCursor() {
         const activeTarget = hoveredRect || hovered3DRect;
         const targetX = activeTarget ? activeTarget.x + activeTarget.w * 0.5 : mouse.x;
         const targetY = activeTarget ? activeTarget.y + activeTarget.h * 0.5 : mouse.y;
-        const pad = mouse.pressed ? 8 : 16;
+        const pad = mouse.pressed
+          ? 4
+          : activeTarget && activeTarget.w < 240 && activeTarget.h < 90
+            ? 8
+            : 12;
         const targetW = activeTarget ? activeTarget.w + pad : mouse.pressed ? 26 : 34;
         const targetH = activeTarget ? activeTarget.h + pad : mouse.pressed ? 26 : 34;
         const targetSnap = activeTarget ? 1 : 0;
@@ -471,49 +565,24 @@ export function CustomCursor() {
         ctx.restore();
         ctx.restore();
 
-        // IDLE STATE: Slow-rotating thin wireframe hexagon + counter-rotating diamond
-        if (reticle.snapMix < 0.96) {
-          const idleAlpha = 1 - reticle.snapMix;
-          ctx.save();
-          ctx.translate(reticle.x, reticle.y);
-          ctx.rotate(reticle.angle);
-          ctx.strokeStyle = `rgba(52, 211, 153, ${0.65 * idleAlpha})`;
-          ctx.lineWidth = 1.1;
-
-          const r = (mouse.pressed ? 13 : 17) + reticle.snapMix * 12;
-          ctx.beginPath();
-          for (let i = 0; i < 6; i++) {
-            const a = (Math.PI / 3) * i;
-            const x = Math.cos(a) * r;
-            const y = Math.sin(a) * r;
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.closePath();
-          ctx.stroke();
-
-          ctx.rotate(-reticle.angle * 2);
-          const dr = (mouse.pressed ? 8 : 11) + reticle.snapMix * 8;
-          ctx.strokeStyle = `rgba(167, 243, 208, ${0.42 * idleAlpha})`;
-          ctx.beginPath();
-          ctx.moveTo(0, -dr);
-          ctx.lineTo(dr, 0);
-          ctx.lineTo(0, dr);
-          ctx.lineTo(-dr, 0);
-          ctx.closePath();
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        // HOVER STATE: Crisp corner targeting brackets snapped around object
+        // HOVER STATE: Crisp corner targeting brackets + Target Details HUD
         if (reticle.snapMix > 0.04) {
           const a = reticle.snapMix;
           const hw = reticle.w * 0.5;
           const hh = reticle.h * 0.5;
-          const br = Math.min(18, hw * 0.35, hh * 0.35);
+          const br = Math.min(20, hw * 0.35, hh * 0.35);
 
           ctx.save();
           ctx.translate(reticle.x, reticle.y);
+
+          // Subtle dashed lock perimeter
+          ctx.strokeStyle = `rgba(52, 211, 153, ${0.22 * a})`;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 6]);
+          ctx.strokeRect(-hw, -hh, reticle.w, reticle.h);
+          ctx.setLineDash([]);
+
+          // Crisp corner targeting brackets
           ctx.strokeStyle = `rgba(52, 211, 153, ${0.95 * a})`;
           ctx.lineWidth = 2;
           ctx.shadowColor = "#10b981";
@@ -533,20 +602,143 @@ export function CustomCursor() {
             ctx.stroke();
           });
 
+          // Tiny mid-edge ticks for larger targets
+          if (hw > 55 && hh > 34) {
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = `rgba(110, 231, 183, ${0.55 * a})`;
+            ctx.lineWidth = 1;
+            const tick = 5;
+            ctx.beginPath();
+            ctx.moveTo(0, -hh - tick * 0.6);
+            ctx.lineTo(0, -hh + tick * 0.6);
+            ctx.moveTo(0, hh - tick * 0.6);
+            ctx.lineTo(0, hh + tick * 0.6);
+            ctx.moveTo(-hw - tick * 0.6, 0);
+            ctx.lineTo(-hw + tick * 0.6, 0);
+            ctx.moveTo(hw - tick * 0.6, 0);
+            ctx.lineTo(hw + tick * 0.6, 0);
+            ctx.stroke();
+          }
+
+          // Floating Target Details HUD plate (viewport-clamped in screen coords)
           if (activeTarget?.label) {
             ctx.shadowBlur = 0;
-            ctx.font = '600 9px "JetBrains Mono", monospace';
-            const tw = ctx.measureText(activeTarget.label).width;
-            ctx.fillStyle = "rgba(4, 12, 9, 0.85)";
-            drawRoundedRect(ctx, -tw * 0.5 - 7, -hh - 22, tw + 14, 16, 4);
+            const label = activeTarget.label;
+            const meta = activeTarget.meta;
+            const status = activeTarget.status || "LOCKED";
+
+            ctx.font = '700 9.5px "JetBrains Mono", ui-monospace, monospace';
+            const labelW = ctx.measureText(label).width;
+            ctx.font = '600 8px "JetBrains Mono", ui-monospace, monospace';
+            const statusW = ctx.measureText(status).width;
+            ctx.font = '500 8px "JetBrains Mono", ui-monospace, monospace';
+            const metaW = meta ? ctx.measureText(meta).width : 0;
+
+            const topRowW = 10 + labelW + 10 + statusW + 10;
+            const plateW = Math.max(topRowW + 14, metaW + 24, 128);
+            const plateH = meta ? 34 : 21;
+
+            // Convert preferred top-left anchor to screen coordinates to clamp safely
+            let screenX = reticle.x - hw;
+            let screenY = reticle.y - hh - plateH - 8;
+            if (screenY < 10) {
+              screenY = reticle.y + hh + 8;
+            }
+            screenX = Math.max(12, Math.min(W - plateW - 12, screenX));
+            screenY = Math.max(10, Math.min(H - plateH - 10, screenY));
+
+            const lx = screenX - reticle.x;
+            const ly = screenY - reticle.y;
+
+            ctx.save();
+            ctx.globalAlpha = a;
+
+            // Plate backdrop
+            ctx.fillStyle = "rgba(4, 12, 9, 0.9)";
+            drawRoundedRect(ctx, lx, ly, plateW, plateH, 5);
             ctx.fill();
-            ctx.strokeStyle = `rgba(52, 211, 153, ${0.65 * a})`;
+
+            // Border
+            ctx.strokeStyle = "rgba(52, 211, 153, 0.62)";
             ctx.lineWidth = 1;
             ctx.stroke();
-            ctx.fillStyle = "#a7f3d0";
-            ctx.textAlign = "center";
+
+            // Left accent bar
+            ctx.fillStyle = status === "ONLINE" || status === "LIVE" ? "#b7e34b" : "#34d399";
+            ctx.fillRect(lx, ly + 4, 2.5, plateH - 8);
+
+            // Pulsing status dot
+            const pulse = 0.55 + 0.45 * Math.sin(time * 5);
+            ctx.fillStyle =
+              status === "ONLINE" || status === "LIVE"
+                ? `rgba(183, 227, 75, ${0.65 + pulse * 0.35})`
+                : `rgba(52, 211, 153, ${0.65 + pulse * 0.35})`;
+            ctx.beginPath();
+            ctx.arc(lx + 11, ly + 10.5, 2.6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Target label
+            ctx.font = '700 9.5px "JetBrains Mono", ui-monospace, monospace';
+            ctx.fillStyle = "#ecfdf5";
+            ctx.textAlign = "left";
             ctx.textBaseline = "middle";
-            ctx.fillText(activeTarget.label, 0, -hh - 14);
+            ctx.fillText(label, lx + 18, ly + 10.5);
+
+            // Right status chip
+            const chipW = statusW + 8;
+            const chipX = lx + plateW - chipW - 5;
+            ctx.fillStyle = "rgba(52, 211, 153, 0.14)";
+            drawRoundedRect(ctx, chipX, ly + 4.5, chipW, 12, 3);
+            ctx.fill();
+            ctx.strokeStyle = "rgba(52, 211, 153, 0.4)";
+            ctx.lineWidth = 0.75;
+            ctx.stroke();
+
+            ctx.font = '600 7.5px "JetBrains Mono", ui-monospace, monospace';
+            ctx.fillStyle = status === "ONLINE" || status === "LIVE" ? "#b7e34b" : "#6ee7b7";
+            ctx.textAlign = "center";
+            ctx.fillText(status, chipX + chipW * 0.5, ly + 10.5);
+
+            // Second metadata line
+            if (meta) {
+              ctx.strokeStyle = "rgba(52, 211, 153, 0.18)";
+              ctx.lineWidth = 0.75;
+              ctx.beginPath();
+              ctx.moveTo(lx + 8, ly + 20);
+              ctx.lineTo(lx + plateW - 8, ly + 20);
+              ctx.stroke();
+
+              ctx.font = '500 8px "JetBrains Mono", ui-monospace, monospace';
+              ctx.fillStyle = "rgba(167, 243, 208, 0.82)";
+              ctx.textAlign = "left";
+              ctx.fillText(meta, lx + 10, ly + 27);
+            }
+
+            ctx.restore();
+          }
+
+          // Bottom-right compact dimensions readout for roomy targets
+          if (hw > 52 && hh > 32) {
+            const dimText = `${Math.round(reticle.w)}×${Math.round(reticle.h)} · LOCK`;
+            ctx.font = '500 7.5px "JetBrains Mono", ui-monospace, monospace';
+            const dw = ctx.measureText(dimText).width + 10;
+            const dx = hw - dw;
+            const dy = hh + 6;
+            if (reticle.y + dy + 14 < H - 4) {
+              ctx.save();
+              ctx.globalAlpha = a * 0.9;
+              ctx.fillStyle = "rgba(4, 12, 9, 0.82)";
+              drawRoundedRect(ctx, dx, dy, dw, 13, 3);
+              ctx.fill();
+              ctx.strokeStyle = "rgba(52, 211, 153, 0.38)";
+              ctx.lineWidth = 0.75;
+              ctx.stroke();
+              ctx.fillStyle = "rgba(110, 231, 183, 0.88)";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText(dimText, dx + dw * 0.5, dy + 6.5);
+              ctx.restore();
+            }
           }
 
           ctx.restore();

@@ -41,6 +41,10 @@ export function TechStack() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-100px" }}
               transition={{ duration: 0.8, delay: groupIndex * 0.2 }}
+              data-cursor-target=""
+              data-cursor-label={skillGroup.category}
+              data-cursor-meta={`${skillGroup.items.length} TOOLS · ${skillGroup.items.slice(0, 3).join(" / ")}`}
+              data-cursor-status="READY"
             >
               <SpotlightCard className="p-8 h-full">
                 <h3 className="relative z-10 text-lg font-bold mb-5 text-[#F2F4F8] group-hover:text-[#B7E34B] transition-colors">

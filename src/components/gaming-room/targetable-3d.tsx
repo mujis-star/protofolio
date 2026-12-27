@@ -6,6 +6,8 @@ import * as THREE from "three";
 
 interface Targetable3DProps {
   label: string;
+  meta?: string;
+  status?: string;
   children: ReactNode;
 }
 
@@ -13,12 +15,12 @@ const _box = new THREE.Box3();
 const _corners = Array.from({ length: 8 }, () => new THREE.Vector3());
 
 export function dispatch3DTarget(
-  detail: { x: number; y: number; w: number; h: number; label: string } | null
+  detail: { x: number; y: number; w: number; h: number; label: string; meta?: string; status?: string } | null
 ) {
   window.dispatchEvent(new CustomEvent("cursor:3d-target", { detail }));
 }
 
-export function Targetable3D({ label, children }: Targetable3DProps) {
+export function Targetable3D({ label, meta, status, children }: Targetable3DProps) {
   const groupRef = useRef<THREE.Group>(null);
   const hoveredRef = useRef(false);
   const { camera, size, gl } = useThree();
@@ -67,7 +69,7 @@ export function Targetable3D({ label, children }: Targetable3DProps) {
     const w = Math.max(24, maxX - minX);
     const h = Math.max(24, maxY - minY);
     if (w < size.width * 0.85 && h < size.height * 0.85) {
-      dispatch3DTarget({ x: minX, y: minY, w, h, label });
+      dispatch3DTarget({ x: minX, y: minY, w, h, label, meta, status });
     }
   });
 

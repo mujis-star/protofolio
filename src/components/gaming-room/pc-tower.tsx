@@ -33,7 +33,11 @@ export function PCTower({
   });
 
   return (
-    <Targetable3D label="PC TOWER">
+    <Targetable3D
+      label="PC TOWER"
+      meta={`COOLING: ${fanSpeed.toUpperCase()} · CLICK CYCLE`}
+      status="ONLINE"
+    >
     <group
       position={[1.12, 0.785, -1.25]}
       rotation={[0, -0.18, 0]}

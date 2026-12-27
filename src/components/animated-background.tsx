@@ -1,131 +1,900 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { Stars, Float, MeshDistortMaterial, TorusKnot } from "@react-three/drei";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { OrbitControls, Stars } from "@react-three/drei";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
+import {
+  Camera,
+  ExternalLink,
+  Fan,
+  Lightbulb,
+  Monitor,
+  Orbit,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { EarthGlobe, EARTH_RADIUS } from "@/components/webgl/earth-globe";
+import { MONITOR_SLIDES } from "@/components/gaming-room/screen-textures";
+import { RoomArchitecture } from "@/components/gaming-room/room-architecture";
+import { BattleStation } from "@/components/gaming-room/battle-station";
+import { PCTower } from "@/components/gaming-room/pc-tower";
+import { RoomProps } from "@/components/gaming-room/room-props";
+import { MiniPetRobot } from "@/components/gaming-room/mini-pet-robot";
+import {
+  CAMERA_PRESETS,
+  CameraPresetId,
+  FanSpeedMode,
+  LIGHTING_PALETTES,
+  LightingMode,
+  ThemePalette,
+} from "@/components/gaming-room/types";
 
-function ScrollCamera() {
-  useFrame((state) => {
-    const scrollY = window.scrollY;
-    // Subtle zoom in and out, rather than flying infinitely forward
-    state.camera.position.z = THREE.MathUtils.lerp(state.camera.position.z, 12 + Math.sin(scrollY * 0.001) * 5, 0.05);
-    state.camera.rotation.z = THREE.MathUtils.lerp(state.camera.rotation.z, scrollY * 0.0002, 0.05);
-  });
-  return null;
-}
+type JourneyPhase = "ORBIT" | "DESCENT" | "STATION" | "SCREEN";
 
-function CyberCore() {
-  const mesh1 = useRef<THREE.Mesh>(null);
-  const mesh2 = useRef<THREE.Mesh>(null);
-  const mat1 = useRef<any>(null);
-  const mat2 = useRef<any>(null);
-  
-  const targetColor1 = new THREE.Color();
-  const targetColor2 = new THREE.Color();
+function WarpStreaks({
+  scrollProgressRef,
+}: {
+  scrollProgressRef: React.MutableRefObject<number>;
+}) {
+  const groupRef = useRef<THREE.Group>(null);
 
-  useFrame((state) => {
-    const scrollY = window.scrollY;
-    const scrollFactor = scrollY * 0.002;
-
-    if (mesh1.current) {
-      mesh1.current.rotation.x = state.clock.getElapsedTime() * 0.05 + scrollFactor;
-      mesh1.current.rotation.y = state.clock.getElapsedTime() * 0.1 + scrollFactor * 0.5;
-      // Keep on screen: oscillate Y and X based on scroll instead of linear movement
-      mesh1.current.position.y = THREE.MathUtils.lerp(mesh1.current.position.y, Math.sin(scrollY * 0.0015) * 8, 0.05);
-      mesh1.current.position.x = THREE.MathUtils.lerp(mesh1.current.position.x, 10 + Math.cos(scrollY * 0.001) * 4, 0.05);
+  const lines = useMemo(() => {
+    const count = 72;
+    const positions = new Float32Array(count * 6);
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2 + Math.random() * 0.15;
+      const radius = 0.8 + Math.random() * 4.5;
+      const z = -12 + Math.random() * 20;
+      const len = 1.4 + Math.random() * 2.4;
+      const x = Math.cos(angle) * radius;
+      const y = Math.sin(angle) * radius;
+      positions[i * 6 + 0] = x;
+      positions[i * 6 + 1] = y;
+      positions[i * 6 + 2] = z;
+      positions[i * 6 + 3] = x;
+      positions[i * 6 + 4] = y;
+      positions[i * 6 + 5] = z + len;
     }
-    
-    if (mesh2.current) {
-      mesh2.current.rotation.x = -state.clock.getElapsedTime() * 0.08 - scrollFactor;
-      mesh2.current.rotation.z = state.clock.getElapsedTime() * 0.12 + scrollFactor * 0.8;
-      mesh2.current.position.y = THREE.MathUtils.lerp(mesh2.current.position.y, 5 + Math.cos(scrollY * 0.0015) * 8, 0.05);
-      mesh2.current.position.x = THREE.MathUtils.lerp(mesh2.current.position.x, -15 + Math.sin(scrollY * 0.001) * 4, 0.05);
-    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    return geo;
+  }, []);
 
-    // Restrained Graphite + Lime-Sage palette drift as user scrolls
-    if (mat1.current) {
-      targetColor1.set("#b7e34b");
-      mat1.current.color.lerp(targetColor1, 0.05);
-      mat1.current.emissive.lerp(new THREE.Color("#263018"), 0.05);
-    }
+  const matRef = useRef<THREE.LineBasicMaterial>(null);
 
-    if (mat2.current) {
-      targetColor2.set("#35c982");
-      mat2.current.color.lerp(targetColor2, 0.05);
-      mat2.current.emissive.lerp(new THREE.Color("#142820"), 0.05);
-    }
+  useEffect(() => {
+    return () => lines.dispose();
+  }, [lines]);
+
+  useFrame((_, delta) => {
+    const p = scrollProgressRef.current;
+    // Peak visibility during atmospheric descent (0.36 -> 0.62)
+    const warpIn = THREE.MathUtils.smoothstep(p, 0.32, 0.45);
+    const warpOut = 1 - THREE.MathUtils.smoothstep(p, 0.54, 0.66);
+    const strength = warpIn * warpOut;
+
+    if (!groupRef.current || !matRef.current) return;
+    groupRef.current.visible = strength > 0.01;
+    if (strength <= 0.01) return;
+
+    groupRef.current.position.z = ((groupRef.current.position.z + delta * 26) % 12) - 4;
+    matRef.current.opacity = strength * 0.42;
   });
 
   return (
-    <Float speed={2} rotationIntensity={0.45} floatIntensity={0.85}>
-      <TorusKnot ref={mesh1} args={[9, 1.5, 256, 32]} position={[14, 0, -24]}>
-        <MeshDistortMaterial
-          ref={mat1}
+    <group ref={groupRef}>
+      <lineSegments geometry={lines}>
+        <lineBasicMaterial
+          ref={matRef}
           color="#b7e34b"
-          emissive="#263018"
-          emissiveIntensity={0.22}
-          wireframe
           transparent
-          opacity={0.11}
-          distort={0.22}
-          speed={1.2}
-          roughness={0.35}
-          metalness={0.85}
+          opacity={0}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
         />
-      </TorusKnot>
-
-      <TorusKnot ref={mesh2} args={[12, 0.5, 128, 32]} position={[-18, 12, -30]}>
-        <MeshDistortMaterial
-          ref={mat2}
-          color="#35c982"
-          emissive="#142820"
-          emissiveIntensity={0.18}
-          wireframe
-          transparent
-          opacity={0.09}
-          distort={0.14}
-          speed={1.0}
-        />
-      </TorusKnot>
-    </Float>
+      </lineSegments>
+    </group>
   );
 }
 
+interface UnifiedSceneProps {
+  isHome: boolean;
+  exploreMode: boolean;
+  lightingMode: LightingMode;
+  presetId: CameraPresetId;
+  monitorsOn: boolean;
+  activeSlideIndex: number;
+  slideProgress: number;
+  onSelectSlide: (idx: number) => void;
+  fanSpeed: FanSpeedMode;
+  roomLightsOn: boolean;
+  autoOrbit: boolean;
+  palette: ThemePalette;
+  onToggleMonitors: () => void;
+  onCycleFanSpeed: () => void;
+  onInteract: (label: string) => void;
+  onPhaseChange: (phase: JourneyPhase, progress: number) => void;
+}
+
+const _camPos = new THREE.Vector3();
+const _camTarget = new THREE.Vector3();
+const _spaceBg = new THREE.Color("#090b10");
+const _roomBg = new THREE.Color("#040806");
+const _tempColor = new THREE.Color();
+
+function UnifiedScene({
+  isHome,
+  exploreMode,
+  lightingMode,
+  presetId,
+  monitorsOn,
+  activeSlideIndex,
+  slideProgress,
+  onSelectSlide,
+  fanSpeed,
+  roomLightsOn,
+  autoOrbit,
+  palette,
+  onToggleMonitors,
+  onCycleFanSpeed,
+  onInteract,
+  onPhaseChange,
+}: UnifiedSceneProps) {
+  const { camera, scene, size } = useThree();
+  const controlsRef = useRef<OrbitControlsImpl>(null);
+  const earthGroupRef = useRef<THREE.Group>(null);
+  const roomGroupRef = useRef<THREE.Group>(null);
+
+  const scrollProgressRef = useRef(0);
+  const smoothProgressRef = useRef(0);
+  const earthVisRef = useRef(1);
+  const lastReportedPhase = useRef<JourneyPhase>("ORBIT");
+  const lastReportTime = useRef(0);
+
+  const roomAmbientRef = useRef<THREE.AmbientLight>(null);
+  const roomHemiRef = useRef<THREE.HemisphereLight>(null);
+  const roomSpotRef = useRef<THREE.SpotLight>(null);
+  const roomDeskLightRef = useRef<THREE.PointLight>(null);
+  const roomHexLightRef = useRef<THREE.PointLight>(null);
+
+  const isPresetTransitioning = useRef(false);
+  const desiredPresetPos = useRef(new THREE.Vector3(4.6, 3.1, 4.8));
+  const desiredPresetTarget = useRef(new THREE.Vector3(0, 1.1, -0.3));
+
+  useEffect(() => {
+    const preset = CAMERA_PRESETS.find((p) => p.id === presetId);
+    if (preset && exploreMode) {
+      desiredPresetPos.current.set(...preset.position);
+      desiredPresetTarget.current.set(...preset.target);
+      isPresetTransitioning.current = true;
+    }
+  }, [presetId, exploreMode]);
+
+  useEffect(() => {
+    if (exploreMode) {
+      const preset = CAMERA_PRESETS.find((p) => p.id === presetId) ?? CAMERA_PRESETS[0];
+      desiredPresetPos.current.set(...preset.position);
+      desiredPresetTarget.current.set(...preset.target);
+      isPresetTransitioning.current = true;
+    }
+  }, [exploreMode, presetId]);
+
+  useFrame((state, delta) => {
+    const clampedDelta = Math.min(delta, 0.05);
+
+    if (!isHome && !exploreMode) {
+      // Calm orbital backdrop on subpages
+      earthVisRef.current = 0.65;
+      if (earthGroupRef.current) {
+        earthGroupRef.current.position.set(2.4, -0.4, -2.5);
+        earthGroupRef.current.scale.setScalar(0.85);
+      }
+      if (roomGroupRef.current) roomGroupRef.current.visible = false;
+      camera.position.lerp(_camPos.set(0, 0.2, 10.5), clampedDelta * 2);
+      camera.lookAt(0, 0, 0);
+      return;
+    }
+
+    // Read normalized scroll progress on homepage
+    const maxScroll = Math.max(
+      1,
+      document.documentElement.scrollHeight - window.innerHeight
+    );
+    const rawTarget = exploreMode
+      ? 1
+      : THREE.MathUtils.clamp(window.scrollY / maxScroll, 0, 1);
+
+    scrollProgressRef.current = rawTarget;
+    smoothProgressRef.current = THREE.MathUtils.lerp(
+      smoothProgressRef.current,
+      rawTarget,
+      Math.min(1, clampedDelta * 4.5)
+    );
+
+    const p = exploreMode ? 1 : smoothProgressRef.current;
+
+    // Phase visibility curves
+    // Orbit: 0.00 -> 0.30 | Descent: 0.30 -> 0.54 | Station: 0.54 -> 0.78 | Screen Zoom: 0.78 -> 1.00
+    const earthVis = exploreMode ? 0 : 1 - THREE.MathUtils.smoothstep(p, 0.44, 0.56);
+    const roomMix = exploreMode ? 1 : THREE.MathUtils.smoothstep(p, 0.50, 0.66);
+    earthVisRef.current = earthVis;
+
+    // Report phase changes sparingly (not every frame)
+    const phase: JourneyPhase =
+      p < 0.30 ? "ORBIT" : p < 0.54 ? "DESCENT" : p < 0.78 ? "STATION" : "SCREEN";
+    const now = state.clock.getElapsedTime();
+    if (phase !== lastReportedPhase.current || now - lastReportTime.current > 0.18) {
+      lastReportedPhase.current = phase;
+      lastReportTime.current = now;
+      onPhaseChange(phase, p);
+    }
+
+    // Background & fog seamlessly morph from deep orbital space -> dark emerald Battle Station
+    _tempColor.copy(_spaceBg).lerp(
+      exploreMode ? new THREE.Color(palette.fogColor) : _roomBg,
+      roomMix
+    );
+    if (scene.background instanceof THREE.Color) {
+      scene.background.copy(_tempColor);
+    }
+    if (scene.fog instanceof THREE.Fog) {
+      scene.fog.color.copy(_tempColor);
+      scene.fog.near = THREE.MathUtils.lerp(18, 6.2, roomMix);
+      scene.fog.far = THREE.MathUtils.lerp(42, 16.5, roomMix);
+    }
+
+    // Position Earth planet (offset gently on Hero, centered during Descent dive)
+    if (earthGroupRef.current) {
+      const centerMix = THREE.MathUtils.smoothstep(p, 0.05, 0.38);
+      earthGroupRef.current.position.x = THREE.MathUtils.lerp(1.4, 0, centerMix);
+      earthGroupRef.current.position.y = THREE.MathUtils.lerp(-0.2, 0.15, centerMix);
+      earthGroupRef.current.position.z = THREE.MathUtils.lerp(-1.2, 0, centerMix);
+      const diveScale = 1 + THREE.MathUtils.smoothstep(p, 0.34, 0.60) * 1.45;
+      earthGroupRef.current.scale.setScalar(diveScale);
+    }
+
+    // Show/hide real Battle Station room and drive lighting intensity with roomMix
+    if (roomGroupRef.current) {
+      roomGroupRef.current.visible = roomMix > 0.01;
+      // Subtle rise-into-place feel when emerging through the roof
+      const dropY = (1 - roomMix) * -0.9;
+      roomGroupRef.current.position.y = dropY;
+    }
+
+    if (roomAmbientRef.current) {
+      roomAmbientRef.current.intensity =
+        (roomLightsOn ? palette.ambientIntensity : 0.08) * roomMix;
+    }
+    if (roomHemiRef.current) {
+      roomHemiRef.current.intensity = (roomLightsOn ? 0.38 : 0.12) * roomMix;
+    }
+    if (roomSpotRef.current) {
+      roomSpotRef.current.intensity = (roomLightsOn ? 14 : 3.6) * roomMix;
+    }
+    if (roomDeskLightRef.current) {
+      roomDeskLightRef.current.intensity = 2.6 * roomMix;
+    }
+    if (roomHexLightRef.current) {
+      roomHexLightRef.current.intensity = 2.1 * roomMix;
+    }
+
+    // Camera choreography
+    if (exploreMode) {
+      if (controlsRef.current && isPresetTransitioning.current) {
+        const step = Math.min(1, clampedDelta * 3.8);
+        camera.position.lerp(desiredPresetPos.current, step);
+        controlsRef.current.target.lerp(desiredPresetTarget.current, step);
+        controlsRef.current.update();
+
+        if (
+          camera.position.distanceTo(desiredPresetPos.current) < 0.03 &&
+          controlsRef.current.target.distanceTo(desiredPresetTarget.current) < 0.03
+        ) {
+          isPresetTransitioning.current = false;
+        }
+      }
+      return;
+    }
+
+    if (p < 0.30) {
+      // Act 1: Orbital overview drifting toward Earth
+      const t = p / 0.30;
+      _camPos.set(
+        THREE.MathUtils.lerp(-0.4, 0.15, t),
+        THREE.MathUtils.lerp(0.65, 1.05, t),
+        THREE.MathUtils.lerp(11.4, 7.6, t)
+      );
+      _camTarget.set(
+        THREE.MathUtils.lerp(0.5, 0, t),
+        THREE.MathUtils.lerp(0, 0.25, t),
+        0
+      );
+    } else if (p < 0.54) {
+      // Act 2: Plunge into Kannur beacon on Earth's surface
+      const t = (p - 0.30) / (0.54 - 0.30);
+      const ease = t * t * (3 - 2 * t);
+      _camPos.set(
+        THREE.MathUtils.lerp(0.15, 0.0, ease),
+        THREE.MathUtils.lerp(1.05, 0.85, ease),
+        THREE.MathUtils.lerp(7.6, EARTH_RADIUS + 0.15, ease)
+      );
+      _camTarget.set(0, THREE.MathUtils.lerp(0.25, 0.6, ease), 0);
+    } else if (p < 0.78) {
+      // Act 3: Glide into the official 3D Battle Station Room
+      const t = (p - 0.54) / (0.78 - 0.54);
+      const ease = t * t * (3 - 2 * t);
+      _camPos.set(
+        THREE.MathUtils.lerp(5.2, 2.1, ease),
+        THREE.MathUtils.lerp(3.9, 1.75, ease),
+        THREE.MathUtils.lerp(5.5, 2.4, ease)
+      );
+      _camTarget.set(
+        THREE.MathUtils.lerp(0, -0.18, ease),
+        THREE.MathUtils.lerp(1.25, 1.18, ease),
+        THREE.MathUtils.lerp(-0.4, -1.45, ease)
+      );
+    } else {
+      // Act 4: Zoom RIGHT INTO the center ultrawide monitor so the content fills the view!
+      const t = THREE.MathUtils.clamp((p - 0.78) / 0.22, 0, 1);
+      const ease = t * t * (3 - 2 * t);
+      const aspect = Math.max(0.5, size.width / Math.max(1, size.height));
+      const fovRad = ((camera as THREE.PerspectiveCamera).fov || 48) * (Math.PI / 180);
+      const tanHalfFov = Math.tan(fovRad * 0.5);
+      // Fit 1.01 x 0.415 ultrawide screen cleanly at ~84% viewport width/height
+      const distForWidth = (1.01 / 0.84) / (2 * tanHalfFov * aspect);
+      const distForHeight = (0.415 / 0.74) / (2 * tanHalfFov);
+      const idealDist = Math.max(distForWidth, distForHeight);
+      const screenZ = -1.453 + idealDist;
+
+      _camPos.set(
+        THREE.MathUtils.lerp(2.1, -0.18, ease),
+        THREE.MathUtils.lerp(1.75, 1.18, ease),
+        THREE.MathUtils.lerp(2.4, screenZ, ease)
+      );
+      _camTarget.set(-0.18, 1.18, -1.453);
+    }
+
+    camera.position.lerp(_camPos, Math.min(1, clampedDelta * 5.2));
+    camera.lookAt(_camTarget);
+  });
+
+  return (
+    <>
+      <color attach="background" args={["#090b10"]} />
+      <fog attach="fog" args={["#090b10", 18, 42]} />
+
+      {/* Space lighting (always lights Earth globe crisply) */}
+      <ambientLight intensity={0.42} />
+      <directionalLight position={[8, 6, 10]} intensity={1.35} color="#ecfdf5" />
+      <directionalLight position={[-10, -4, -6]} intensity={0.75} color="#b7e34b" />
+
+      {/* Starfield backdrop */}
+      {!exploreMode && (
+        <Stars
+          radius={90}
+          depth={45}
+          count={1400}
+          factor={2.4}
+          saturation={0}
+          fade
+          speed={0.55}
+        />
+      )}
+
+      {/* Act 1 & 2: Digital Earth Planet + Kannur Beacon */}
+      <group ref={earthGroupRef}>
+        <EarthGlobe
+          visibilityRef={earthVisRef}
+          scrollProgressRef={scrollProgressRef}
+        />
+      </group>
+
+      {/* Act 2: Atmospheric Entry Warp Lines */}
+      {isHome && !exploreMode && (
+        <WarpStreaks scrollProgressRef={scrollProgressRef} />
+      )}
+
+      {/* Act 3: Official Battle Station / Gaming Room */}
+      <group ref={roomGroupRef} visible={false}>
+        <ambientLight ref={roomAmbientRef} intensity={0} />
+        <hemisphereLight
+          ref={roomHemiRef}
+          args={["#1a2e22", "#040605", 0]}
+        />
+        <spotLight
+          ref={roomSpotRef}
+          position={[0.5, 3.6, 1.2]}
+          angle={0.75}
+          penumbra={0.8}
+          intensity={0}
+          color={roomLightsOn ? "#d1fae5" : palette.secondary}
+          castShadow
+          shadow-mapSize={[1024, 1024]}
+          shadow-bias={-0.0005}
+        />
+        <pointLight
+          ref={roomDeskLightRef}
+          position={[0, 0.45, -1.2]}
+          color={palette.primary}
+          intensity={0}
+          distance={3.6}
+          decay={2}
+        />
+        <pointLight
+          ref={roomHexLightRef}
+          position={[-0.6, 2.2, -1.8]}
+          color={palette.primary}
+          intensity={0}
+          distance={4.0}
+          decay={2}
+        />
+
+        <RoomArchitecture
+          palette={palette}
+          lightingMode={lightingMode}
+          roomLightsOn={roomLightsOn}
+          onInteract={onInteract}
+        />
+        <BattleStation
+          palette={palette}
+          monitorsOn={monitorsOn}
+          activeSlideIndex={activeSlideIndex}
+          slideProgress={slideProgress}
+          onSelectSlide={onSelectSlide}
+          onToggleMonitors={onToggleMonitors}
+          onInteract={onInteract}
+        />
+        <PCTower
+          palette={palette}
+          fanSpeed={fanSpeed}
+          onCycleFanSpeed={onCycleFanSpeed}
+          onInteract={onInteract}
+        />
+        <RoomProps palette={palette} onInteract={onInteract} />
+        <MiniPetRobot palette={palette} onInteract={onInteract} />
+      </group>
+
+      {exploreMode && (
+        <OrbitControls
+          ref={controlsRef}
+          enableDamping
+          dampingFactor={0.06}
+          autoRotate={autoOrbit}
+          autoRotateSpeed={0.65}
+          minDistance={1.1}
+          maxDistance={9.5}
+          maxPolarAngle={Math.PI / 2 - 0.04}
+          minPolarAngle={0.2}
+          onStart={() => {
+            isPresetTransitioning.current = false;
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+const FAN_MODES: FanSpeedMode[] = ["idle", "gaming", "overclock"];
+
 export function AnimatedBackground() {
+  const pathname = usePathname();
+  const isHome = pathname === "/";
+
   const [mounted, setMounted] = useState(false);
+  const [exploreMode, setExploreMode] = useState(false);
+  const [lightingMode, setLightingMode] = useState<LightingMode>("emerald");
+  const [presetId, setPresetId] = useState<CameraPresetId>("overview");
+  const [monitorsOn, setMonitorsOn] = useState(true);
+  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
+  const [slideProgress, setSlideProgress] = useState(0);
+  const [fanSpeed, setFanSpeed] = useState<FanSpeedMode>("gaming");
+  const [roomLightsOn, setRoomLightsOn] = useState(true);
+  const [autoOrbit, setAutoOrbit] = useState(false);
+  const [statusToast, setStatusToast] = useState<string | null>(null);
+  const [phase, setPhase] = useState<JourneyPhase>("ORBIT");
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
+  const setExploreOpen = useCallback((open: boolean) => {
+    setExploreMode(open);
+    window.dispatchEvent(new CustomEvent("webgl:explore-room", { detail: { open } }));
+  }, []);
+
+  // Listen for explore-room events from #station portal or ESC key
+  useEffect(() => {
+    const onExplore = (e: Event) => {
+      const detail = (e as CustomEvent<{ open?: boolean; preset?: CameraPresetId }>).detail;
+      if (detail?.preset) setPresetId(detail.preset);
+      setExploreMode(Boolean(detail?.open));
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setExploreOpen(false);
+      }
+    };
+    window.addEventListener("webgl:explore-room", onExplore);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("webgl:explore-room", onExplore);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [setExploreOpen]);
+
+  // Lock body scroll only while exploring the interactive room, and clear 3D target HUD on exit
+  useEffect(() => {
+    if (!exploreMode) {
+      window.dispatchEvent(new CustomEvent("cursor:3d-target", { detail: null }));
+      return;
+    }
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [exploreMode]);
+
+  const triggerToast = useCallback((msg: string) => {
+    setStatusToast(msg);
+    setTimeout(() => {
+      setStatusToast((prev) => (prev === msg ? null : prev));
+    }, 2200);
+  }, []);
+
+  const cycleFanSpeed = useCallback(() => {
+    setFanSpeed((prev) => {
+      const next = FAN_MODES[(FAN_MODES.indexOf(prev) + 1) % FAN_MODES.length];
+      triggerToast(`PC Cooling: ${next.toUpperCase()}`);
+      return next;
+    });
+  }, [triggerToast]);
+
+  const toggleMonitors = useCallback(() => {
+    setMonitorsOn((prev) => {
+      const next = !prev;
+      triggerToast(next ? "Triple Monitors: ONLINE" : "Triple Monitors: STANDBY");
+      return next;
+    });
+  }, [triggerToast]);
+
+  const handlePhaseChange = useCallback((nextPhase: JourneyPhase, nextProgress: number) => {
+    setPhase(nextPhase);
+    setProgress(nextProgress);
+  }, []);
+
+  // Auto-cycle the real portfolio slides on the 3D computer screens
+  useEffect(() => {
+    if (!monitorsOn) return;
+    const duration = 6000;
+    let start = performance.now();
+    const tick = window.setInterval(() => {
+      const elapsed = performance.now() - start;
+      if (elapsed >= duration) {
+        start = performance.now();
+        setSlideProgress(0);
+        setActiveSlideIndex((prev) => (prev + 1) % MONITOR_SLIDES.length);
+      } else {
+        setSlideProgress(elapsed / duration);
+      }
+    }, 120);
+    return () => window.clearInterval(tick);
+  }, [monitorsOn, activeSlideIndex]);
+
+  useEffect(() => {
+    const onSelectEvent = (e: Event) => {
+      const detail = (e as CustomEvent<{ index?: number; delta?: number }>).detail;
+      if (typeof detail?.index === "number") {
+        setActiveSlideIndex(detail.index % MONITOR_SLIDES.length);
+        setSlideProgress(0);
+      } else if (typeof detail?.delta === "number") {
+        setActiveSlideIndex((prev) => (prev + detail.delta! + MONITOR_SLIDES.length) % MONITOR_SLIDES.length);
+        setSlideProgress(0);
+      }
+    };
+    window.addEventListener("webgl:screen-slide", onSelectEvent);
+    return () => window.removeEventListener("webgl:screen-slide", onSelectEvent);
+  }, []);
+
+  const handleSelectSlide = useCallback((idx: number) => {
+    setActiveSlideIndex(idx % MONITOR_SLIDES.length);
+    setSlideProgress(0);
+  }, []);
+
+  const palette = LIGHTING_PALETTES[lightingMode];
+  const currentSlide = MONITOR_SLIDES[activeSlideIndex % MONITOR_SLIDES.length];
+
   if (!mounted) {
     return (
       <div
         className="fixed inset-0 z-[-2]"
-        style={{ background: "#101114" }}
+        style={{ background: "#090b10" }}
       />
     );
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[-2] pointer-events-none"
-      style={{ background: "radial-gradient(ellipse 90% 65% at 50% 0%, #16181e 0%, #101114 68%)" }}
-    >
-      <Canvas camera={{ position: [0, 0, 10], fov: 60 }} dpr={[1, 2]}>
-        <ScrollCamera />
-        <ambientLight intensity={0.28} />
-        <directionalLight position={[10, 10, 5]} intensity={1.1} color="#e5e8ef" />
-        <directionalLight position={[-10, -10, -5]} intensity={0.8} color="#b7e34b" />
-        
-        <CyberCore />
-        <Stars radius={100} depth={50} count={1100} factor={2.2} saturation={0} fade speed={0.8} />
-      </Canvas>
-      
-      {/* Restrained editorial graphite top glow — crisp & zero neon wash */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_55%_35%_at_75%_18%,rgba(183,227,75,0.035),transparent_70%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_50%,rgba(10,11,14,0.55)_100%)] pointer-events-none" />
-    </div>
+    <>
+      {/* Official Unified WebGL Canvas */}
+      <div
+        className={`fixed inset-0 transition-all duration-300 ${
+          exploreMode ? "z-40 pointer-events-auto" : "z-[-2] pointer-events-none"
+        }`}
+        style={{
+          background:
+            "radial-gradient(ellipse 90% 65% at 50% 0%, #12171d 0%, #090b10 70%)",
+        }}
+      >
+        <Canvas
+          shadows
+          camera={{ position: [-0.4, 0.65, 11.4], fov: 48, near: 0.1, far: 140 }}
+          dpr={[1, 2]}
+          gl={{
+            antialias: true,
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: 1.08,
+          }}
+        >
+          <UnifiedScene
+            isHome={isHome}
+            exploreMode={exploreMode}
+            lightingMode={lightingMode}
+            presetId={presetId}
+            monitorsOn={monitorsOn}
+            activeSlideIndex={activeSlideIndex}
+            slideProgress={slideProgress}
+            onSelectSlide={handleSelectSlide}
+            fanSpeed={fanSpeed}
+            roomLightsOn={roomLightsOn}
+            autoOrbit={autoOrbit}
+            palette={palette}
+            onToggleMonitors={toggleMonitors}
+            onCycleFanSpeed={cycleFanSpeed}
+            onInteract={triggerToast}
+            onPhaseChange={handlePhaseChange}
+          />
+        </Canvas>
+
+        {/* Subtle editorial vignette when scrolling behind content */}
+        {!exploreMode && (
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_48%,rgba(6,8,12,0.58)_100%)] pointer-events-none" />
+        )}
+      </div>
+
+      {/* Compact Orbital Telemetry Pill (Homepage only, bottom-left) */}
+      {isHome && !exploreMode && (
+        <button
+          type="button"
+          onClick={() => {
+            if (phase === "STATION" || phase === "SCREEN") {
+              setExploreOpen(true);
+            } else {
+              document.getElementById("station")?.scrollIntoView({ behavior: "smooth" });
+            }
+          }}
+          data-cursor-label={phase === "SCREEN" ? "IN-MONITOR VIEW" : phase === "STATION" ? "EXPLORE ROOM" : "JUMP TO STATION"}
+          data-cursor-meta={
+            phase === "ORBIT"
+              ? "ORBITAL VIEW · KANNUR, IN"
+              : phase === "DESCENT"
+                ? "ATMOSPHERIC ENTRY IN PROGRESS"
+                : phase === "SCREEN"
+                  ? "CONTENT LIVE INSIDE 3D MONITOR"
+                  : "CLICK FOR INTERACTIVE CONTROLS"
+          }
+          data-cursor-status={phase}
+          className="hidden sm:flex fixed bottom-5 left-16 z-30 items-center gap-3 px-3.5 py-2 rounded-full bg-[#101318]/80 backdrop-blur-xl border border-white/[0.1] hover:border-[#35C982]/50 transition-all cursor-pointer"
+        >
+          <span
+            className={`w-2 h-2 rounded-full ${
+              phase === "STATION" || phase === "SCREEN" ? "bg-[#B7E34B]" : "bg-[#35C982]"
+            } animate-pulse`}
+          />
+          <span className="text-[10px] font-mono tracking-[0.18em] uppercase text-[#cbd0dc]">
+            {phase === "ORBIT"
+              ? "01 ORBIT"
+              : phase === "DESCENT"
+                ? "02 DESCENT"
+                : phase === "STATION"
+                  ? "03 STATION"
+                  : "04 MONITOR"}
+          </span>
+          <span className="w-14 h-1 rounded-full bg-white/10 overflow-hidden">
+            <span
+              className="block h-full bg-gradient-to-r from-[#35C982] to-[#B7E34B] transition-all duration-150"
+              style={{ width: `${Math.round(progress * 100)}%` }}
+            />
+          </span>
+        </button>
+      )}
+
+      {/* Interactive Battle Station Controls (shown only in Explore Mode) */}
+      {exploreMode && (
+        <div className="fixed inset-0 z-50 pointer-events-none select-none">
+          {/* Top-left title */}
+          <div className="absolute top-24 left-4 sm:left-6 flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-black/75 backdrop-blur-md border border-[#00ff66]/30 shadow-[0_0_25px_rgba(0,255,102,0.12)]">
+            <span
+              className="w-2.5 h-2.5 rounded-full animate-pulse"
+              style={{ backgroundColor: palette.primary }}
+            />
+            <div>
+              <p className="text-xs font-mono font-bold tracking-wider uppercase text-white">
+                Battle Station // Official WebGL
+              </p>
+              <p className="text-[10px] font-mono text-[#00ff66]/80">
+                Drag to orbit • Scroll to zoom • Click Mini-Bot, PC, Chair, Monitors, or Hex Wall
+              </p>
+            </div>
+          </div>
+
+          {/* Top-right Exit button */}
+          <button
+            type="button"
+            onClick={() => setExploreOpen(false)}
+            data-cursor-label="EXIT ROOM"
+            data-cursor-meta="ESC · RETURN TO PORTFOLIO"
+            data-cursor-status="CLOSE"
+            className="pointer-events-auto absolute top-24 right-4 sm:right-6 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/80 backdrop-blur-md border border-[#B7E34B]/50 text-xs font-mono font-semibold text-[#B7E34B] hover:bg-[#B7E34B] hover:text-[#101114] transition-colors cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+            <span>Exit Room</span>
+          </button>
+
+          {/* Center interaction toast */}
+          {statusToast && (
+            <div className="absolute top-38 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-black/85 border border-[#00ff66]/50 text-[#00ff66] text-xs font-mono tracking-wider uppercase shadow-[0_0_20px_rgba(0,255,102,0.25)]">
+              {statusToast}
+            </div>
+          )}
+
+          {/* Bottom interactive control dock */}
+          <div className="pointer-events-auto absolute bottom-5 left-1/2 -translate-x-1/2 w-[95%] max-w-4xl flex flex-col gap-2">
+            {/* Monitor Portfolio Deck Switcher */}
+            <div className="flex flex-wrap items-center justify-center gap-1.5 px-3 py-2 rounded-2xl bg-black/75 backdrop-blur-md border border-[#B7E34B]/25">
+              <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#B7E34B] mr-1">
+                <Monitor className="w-3.5 h-3.5" />
+                SCREEN:
+              </span>
+              {MONITOR_SLIDES.map((s, idx) => {
+                const active = idx === activeSlideIndex % MONITOR_SLIDES.length;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => {
+                      handleSelectSlide(idx);
+                      if (!monitorsOn) setMonitorsOn(true);
+                      triggerToast(`Screen: ${s.title}`);
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-mono transition-all cursor-pointer ${
+                      active
+                        ? "bg-[#B7E34B] text-[#101114] font-bold"
+                        : "bg-zinc-900/90 text-zinc-300 hover:text-white hover:bg-zinc-800 border border-zinc-800"
+                    }`}
+                  >
+                    {s.shortLabel}
+                  </button>
+                );
+              })}
+              {currentSlide.url && (
+                <a
+                  href={currentSlide.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-mono bg-[#35C982]/15 border border-[#35C982]/50 text-[#35C982] hover:bg-[#35C982]/25 transition-all"
+                >
+                  <span>Open Live</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-1.5 px-3 py-2 rounded-2xl bg-black/75 backdrop-blur-md border border-[#00ff66]/25">
+              <span className="inline-flex items-center gap-1 text-[11px] font-mono text-zinc-400 mr-1">
+                <Camera className="w-3.5 h-3.5 text-[#00ff66]" />
+                CAM:
+              </span>
+              {CAMERA_PRESETS.map((preset) => {
+                const active = presetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => setPresetId(preset.id)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-mono transition-all cursor-pointer ${
+                      active
+                        ? "bg-[#00ff66] text-black font-bold shadow-[0_0_12px_rgba(0,255,102,0.45)]"
+                        : "bg-zinc-900/90 text-zinc-300 hover:text-white hover:bg-zinc-800 border border-zinc-800"
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-black/75 backdrop-blur-md border border-[#00ff66]/25">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 text-[11px] font-mono text-zinc-400 mr-1">
+                  <Sparkles className="w-3.5 h-3.5 text-[#00ff66]" />
+                  THEME:
+                </span>
+                {(Object.keys(LIGHTING_PALETTES) as LightingMode[]).map((mode) => {
+                  const active = lightingMode === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => {
+                        setLightingMode(mode);
+                        triggerToast(`Theme: ${LIGHTING_PALETTES[mode].name}`);
+                      }}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-mono transition-all cursor-pointer ${
+                        active
+                          ? "bg-[#00ff66]/20 text-[#00ff66] border border-[#00ff66]/60 font-semibold"
+                          : "bg-zinc-900/90 text-zinc-400 hover:text-zinc-200 border border-zinc-800"
+                      }`}
+                    >
+                      {LIGHTING_PALETTES[mode].name}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={toggleMonitors}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono border transition-all cursor-pointer ${
+                    monitorsOn
+                      ? "bg-[#00ff66]/15 border-[#00ff66]/50 text-[#00ff66]"
+                      : "bg-zinc-900 border-zinc-800 text-zinc-400"
+                  }`}
+                >
+                  <Monitor className="w-3.5 h-3.5" />
+                  <span>Screens</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={cycleFanSpeed}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono bg-[#00ff66]/15 border border-[#00ff66]/50 text-[#00ff66] hover:bg-[#00ff66]/25 transition-all cursor-pointer"
+                >
+                  <Fan className="w-3.5 h-3.5" />
+                  <span className="uppercase">{fanSpeed}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRoomLightsOn((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono border transition-all cursor-pointer ${
+                    roomLightsOn
+                      ? "bg-[#00ff66]/15 border-[#00ff66]/50 text-[#00ff66]"
+                      : "bg-zinc-900 border-zinc-800 text-zinc-400"
+                  }`}
+                >
+                  <Lightbulb className="w-3.5 h-3.5" />
+                  <span>{roomLightsOn ? "Ambient" : "Neon Only"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAutoOrbit((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono border transition-all cursor-pointer ${
+                    autoOrbit
+                      ? "bg-[#00ff66]/15 border-[#00ff66]/50 text-[#00ff66]"
+                      : "bg-zinc-900 border-zinc-800 text-zinc-400"
+                  }`}
+                >
+                  <Orbit className="w-3.5 h-3.5" />
+                  <span>Orbit</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

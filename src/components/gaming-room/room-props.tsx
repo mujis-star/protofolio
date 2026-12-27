@@ -34,7 +34,11 @@ export function RoomProps({ palette, onInteract }: RoomPropsProps) {
   return (
     <group>
       {/* Ergonomic Black & Green Gaming Chair */}
-      <Targetable3D label="GAMING CHAIR">
+      <Targetable3D
+        label="GAMING CHAIR"
+        meta="ERGONOMIC RIG · CLICK SWIVEL"
+        status="READY"
+      >
       <group
         ref={chairRef}
         position={[-0.12, 0, -0.35]}

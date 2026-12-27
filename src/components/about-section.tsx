@@ -99,12 +99,32 @@ export function AboutSection() {
           </div>
           
           <div ref={imageRef} className="relative aspect-square md:aspect-[4/5] rounded-2xl overflow-hidden bg-[#191B20] border border-[#252830] flex items-center justify-center group">
-            <img 
-              src="/profile.jpg?v=2" 
-              alt="Mujeeb Rahman — Systems, Network & Full-Stack Builder" 
-              className="absolute inset-0 w-full h-full object-cover object-[50%_25%] filter brightness-[1.02] contrast-[1.05] group-hover:scale-105 transition-transform duration-700 ease-out"
-            />
-            {/* Elegant vignette and subtle border ring */}
+            {/* Profile image temporarily turned off — swap false -> true to re-enable */}
+            {false ? (
+              <img 
+                src="/profile.jpg?v=2" 
+                alt="Mujeeb Rahman — Systems, Network & Full-Stack Builder" 
+                className="absolute inset-0 w-full h-full object-cover object-[50%_25%] filter brightness-[1.02] contrast-[1.05] group-hover:scale-105 transition-transform duration-700 ease-out"
+              />
+            ) : (
+              <div className="relative z-10 flex flex-col items-center justify-center text-center px-6">
+                <div className="w-24 h-24 rounded-2xl border border-[#B7E34B]/35 bg-[#101114]/90 flex items-center justify-center mb-5 shadow-[0_0_32px_rgba(183,227,75,0.12)]">
+                  <span className="text-4xl font-black tracking-tighter text-[#B7E34B]">M.</span>
+                </div>
+                <p className="text-sm font-mono uppercase tracking-[0.22em] text-[#F2F4F8] font-bold">
+                  Mujeeb Rahman
+                </p>
+                <p className="text-[11px] font-mono text-[#35C982] mt-1.5 tracking-wider">
+                  mujis-star · Kannur, IN
+                </p>
+                <div className="mt-5 inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#252830] bg-[#101114]/80 text-[10px] font-mono text-[#949AA8] uppercase tracking-widest">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#35C982]" />
+                  Portrait Offline
+                </div>
+              </div>
+            )}
+            {/* Subtle grid & vignette backdrop */}
+            <div className="absolute inset-0 bg-[linear-gradient(rgba(183,227,75,0.035)_1px,transparent_1px),linear-gradient(90deg,rgba(183,227,75,0.035)_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
             <div className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-3xl pointer-events-none" />
           </div>

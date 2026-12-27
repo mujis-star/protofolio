@@ -2,6 +2,7 @@ export type LightingMode = "emerald" | "stealth" | "matrix" | "acid";
 
 export type CameraPresetId =
   | "overview"
+  | "screen-focus"
   | "battlestation"
   | "pc-rig"
   | "hero-low"
@@ -22,10 +23,16 @@ export const CAMERA_PRESETS: CameraPreset[] = [
     target: [0, 1.1, -0.3],
   },
   {
+    id: "screen-focus",
+    label: "Monitor Focus",
+    position: [-0.18, 1.18, -0.61],
+    target: [-0.18, 1.18, -1.453],
+  },
+  {
     id: "battlestation",
     label: "Battle Station",
-    position: [0.05, 1.65, 1.35],
-    target: [0, 1.25, -1.15],
+    position: [-0.18, 1.44, 0.18],
+    target: [-0.18, 1.18, -1.45],
   },
   {
     id: "pc-rig",

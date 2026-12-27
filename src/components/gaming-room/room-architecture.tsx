@@ -221,7 +221,11 @@ export function RoomArchitecture({
       </group>
 
       {/* Interactive Hexagonal Nanoleaf Wall Array */}
-      <Targetable3D label="HEX LIGHT ARRAY">
+      <Targetable3D
+        label="HEX LIGHT ARRAY"
+        meta="NANOLEAF GRID · CLICK PULSE"
+        status="ONLINE"
+      >
       <group onClick={handleHexClick}>
         {HEX_POSITIONS.map((pos, idx) => (
           <mesh key={idx} position={pos} rotation={[Math.PI / 2, 0, 0]}>

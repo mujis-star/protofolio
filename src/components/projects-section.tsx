@@ -129,6 +129,10 @@ export function ProjectsSection() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-100px" }}
                 transition={{ duration: 0.6, delay: index * 0.1 }}
+                data-cursor-target=""
+                data-cursor-label={project.title}
+                data-cursor-meta={`${project.category} · ${(project.techStack || []).slice(0, 3).join(" / ")}`}
+                data-cursor-status={project.link ? "LIVE" : "BUILD"}
                 className="group relative flex flex-col justify-between p-6 sm:p-7 rounded-2xl glass-card"
               >
                 <div>

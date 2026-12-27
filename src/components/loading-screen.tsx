@@ -1,48 +1,88 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+const BOOT_LINES = [
+  { text: "> INITIALIZING PFSENSE GATEWAY & RADIUS AUTH...", accent: false },
+  { text: "> MOUNTING NFS POOLS & EXTENDING LVM STORAGE...", accent: false },
+  { text: "> SYNCHRONIZING SAMBA AD & SYNAPSE FLEET...", accent: false },
+  { text: "> LAB ENVIRONMENT ONLINE. WELCOME.", accent: true },
+];
 
 export function LoadingScreen({ onComplete }: { onComplete: () => void }) {
   const [isVisible, setIsVisible] = useState(true);
+  const [visibleLines, setVisibleLines] = useState(1);
+  const [progress, setProgress] = useState(2);
+
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+  const finishedRef = useRef(false);
 
   useEffect(() => {
-    const hasVisited = localStorage.getItem("hasVisited");
-    
-    if (hasVisited) {
+    const finish = (markVisited = true) => {
+      if (finishedRef.current) return;
+      finishedRef.current = true;
+      if (markVisited) {
+        try {
+          localStorage.setItem("hasVisited", "true");
+        } catch {
+          // ignore storage restrictions
+        }
+      }
       setIsVisible(false);
-      onComplete();
-      return;
+      onCompleteRef.current();
+    };
+
+    try {
+      if (localStorage.getItem("hasVisited") === "true") {
+        finish(false);
+        return;
+      }
+    } catch {
+      // proceed with boot sequence if storage unavailable
     }
 
-    const skip = () => {
-      setIsVisible(false);
-      localStorage.setItem("hasVisited", "true");
-      onComplete();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") finish(true);
     };
+    window.addEventListener("keydown", onKeyDown);
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") skip();
-    };
-    window.addEventListener("keydown", handleKeyDown);
+    // Deterministic timer-driven boot steps so lines & bar never stall blank
+    const lineTimers = [
+      setTimeout(() => setVisibleLines(2), 380),
+      setTimeout(() => setVisibleLines(3), 780),
+      setTimeout(() => setVisibleLines(4), 1180),
+    ];
 
-    // Show loading screen for at least 2.0 seconds
-    const timer = setTimeout(() => {
-      setIsVisible(false);
-      localStorage.setItem("hasVisited", "true");
-      setTimeout(onComplete, 800);
-    }, 2000);
+    const start = performance.now();
+    const durationMs = 1550;
+    const progressTimer = setInterval(() => {
+      const ratio = Math.min(1, (performance.now() - start) / durationMs);
+      setProgress(Math.max(2, Math.round(ratio * 20)));
+      if (ratio >= 1) clearInterval(progressTimer);
+    }, 55);
+
+    const exitTimer = setTimeout(() => finish(true), 1750);
 
     return () => {
-      clearTimeout(timer);
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keydown", onKeyDown);
+      lineTimers.forEach(clearTimeout);
+      clearInterval(progressTimer);
+      clearTimeout(exitTimer);
     };
-  }, [onComplete]);
+  }, []);
 
   const handleSkip = () => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    try {
+      localStorage.setItem("hasVisited", "true");
+    } catch {
+      // ignore storage restrictions
+    }
     setIsVisible(false);
-    localStorage.setItem("hasVisited", "true");
-    onComplete();
+    onCompleteRef.current();
   };
 
   return (
@@ -50,14 +90,14 @@ export function LoadingScreen({ onComplete }: { onComplete: () => void }) {
       {isVisible && (
         <motion.div
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0, scale: 1.1, filter: "blur(10px)", transition: { duration: 0.8, ease: "easeInOut" } }}
-          className="fixed inset-0 z-[1000] flex flex-col items-center justify-center bg-[#101114] font-mono"
+          exit={{ opacity: 0, transition: { duration: 0.45, ease: "easeOut" } }}
+          className="fixed inset-0 z-[1000] grid place-items-center bg-[#101114] font-mono p-6"
         >
           {/* Subtle Grid Background */}
-          <div className="absolute inset-0 bg-[linear-gradient(rgba(183,227,75,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(183,227,75,0.025)_1px,transparent_1px)] bg-[size:40px_40px]" />
+          <div className="absolute inset-0 bg-[linear-gradient(rgba(183,227,75,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(183,227,75,0.025)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
 
-          <div className="relative flex flex-col items-center max-w-md w-full px-6">
-            {/* Unique Hexagon Loader */}
+          <div className="relative flex flex-col items-center w-full max-w-md mx-auto">
+            {/* Hexagon Loader */}
             <div className="relative w-24 h-24 mb-8">
               <motion.div
                 animate={{ rotate: 360 }}
@@ -92,28 +132,32 @@ export function LoadingScreen({ onComplete }: { onComplete: () => void }) {
                 <div className="w-2 h-2 rounded-full bg-[#35C982]" />
                 <span className="text-[10px] text-[#949AA8] ml-2">sys_boot.sh</span>
               </div>
-              <div className="text-xs text-[#35C982]/90 space-y-1">
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>{">"} INITIALIZING PFSENSE GATEWAY & RADIUS AUTH...</motion.div>
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }}>{">"} MOUNTING NFS POOLS & EXTENDING LVM STORAGE...</motion.div>
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4 }}>{">"} SYNCHRONIZING SAMBA AD DIRECTORY & VEYON FLEET...</motion.div>
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.0 }} className="text-[#B7E34B]">{">"} LAB ENVIRONMENT ONLINE. WELCOME MUJEEB.</motion.div>
+              <div className="text-xs space-y-1.5 min-h-[82px]">
+                {BOOT_LINES.slice(0, visibleLines).map((line) => (
+                  <div
+                    key={line.text}
+                    className={line.accent ? "text-[#B7E34B] font-semibold" : "text-[#35C982]"}
+                  >
+                    {line.text}
+                  </div>
+                ))}
               </div>
             </div>
 
             {/* Segmented Progress Bar */}
-            <div className="w-full flex gap-1 h-1 mb-4">
-              {[...Array(20)].map((_, i) => (
-                <motion.div
+            <div className="w-full flex gap-1 h-1.5 mb-4">
+              {Array.from({ length: 20 }).map((_, i) => (
+                <div
                   key={i}
-                  initial={{ opacity: 0.15 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: i * 0.1 }}
-                  className="flex-1 bg-[#B7E34B] rounded-sm"
+                  className={`flex-1 rounded-sm transition-opacity duration-150 bg-[#B7E34B] ${
+                    i < progress ? "opacity-100" : "opacity-15"
+                  }`}
                 />
               ))}
             </div>
 
             <button
+              type="button"
               onClick={handleSkip}
               className="text-[10px] text-[#949AA8] hover:text-[#B7E34B] font-mono tracking-widest uppercase transition-colors py-1.5 px-3 rounded-lg border border-[#252830] hover:border-[#B7E34B]/40 cursor-pointer"
             >

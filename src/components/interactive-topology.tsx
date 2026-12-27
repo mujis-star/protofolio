@@ -101,6 +101,9 @@ export function InteractiveTopology() {
           <button
             type="button"
             onClick={() => handleSelect("pfsense")}
+            data-cursor-label={NODES.pfsense.name}
+            data-cursor-meta={`${NODES.pfsense.ip} · ${NODES.pfsense.role}`}
+            data-cursor-status={NODES.pfsense.status}
             className={`flex flex-col items-center gap-1.5 p-2 rounded-xl transition-all duration-200 ${
               selectedNode === "pfsense"
                 ? "bg-[#B7E34B]/15 border border-[#B7E34B]/70 scale-105"
@@ -115,6 +118,9 @@ export function InteractiveTopology() {
             <button
               type="button"
               onClick={() => handleSelect("samba")}
+              data-cursor-label={NODES.samba.name}
+              data-cursor-meta={`${NODES.samba.ip} · ${NODES.samba.role}`}
+              data-cursor-status={NODES.samba.status}
               className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl transition-all duration-200 ${
                 selectedNode === "samba"
                   ? "bg-[#35C982]/15 border border-[#35C982]/70 scale-105"
@@ -127,6 +133,9 @@ export function InteractiveTopology() {
             <button
               type="button"
               onClick={() => handleSelect("fog")}
+              data-cursor-label={NODES.fog.name}
+              data-cursor-meta={`${NODES.fog.ip} · ${NODES.fog.role}`}
+              data-cursor-status={NODES.fog.status}
               className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl transition-all duration-200 ${
                 selectedNode === "fog"
                   ? "bg-[#B7E34B]/15 border border-[#B7E34B]/70 scale-105"
@@ -141,6 +150,9 @@ export function InteractiveTopology() {
           <button
             type="button"
             onClick={() => handleSelect("fleet")}
+            data-cursor-label="LAB TERMINAL FLEET"
+            data-cursor-meta={`${NODES.fleet.ip} · ${NODES.fleet.role}`}
+            data-cursor-status={NODES.fleet.status}
             className={`flex flex-col items-center gap-1.5 p-2 rounded-xl transition-all duration-200 ${
               selectedNode === "fleet"
                 ? "bg-[#35C982]/15 border border-[#35C982]/70 scale-105"
@@ -154,6 +166,9 @@ export function InteractiveTopology() {
           <button
             type="button"
             onClick={() => handleSelect("cloud")}
+            data-cursor-label={NODES.cloud.name}
+            data-cursor-meta={`${NODES.cloud.ip} · ${NODES.cloud.role}`}
+            data-cursor-status={NODES.cloud.status}
             className={`flex flex-col items-center gap-1.5 p-2 rounded-xl transition-all duration-200 ${
               selectedNode === "cloud"
                 ? "bg-[#B7E34B]/15 border border-[#B7E34B]/70 scale-105"

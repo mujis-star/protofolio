@@ -62,6 +62,10 @@ export function ServicesSection() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-100px" }}
                 transition={{ duration: 0.6, delay: index * 0.1 }}
+                data-cursor-target=""
+                data-cursor-label={item.title}
+                data-cursor-meta={item.tag}
+                data-cursor-status="MODULE"
                 className="group p-6 rounded-2xl glass-card relative flex flex-col justify-between overflow-hidden"
               >
                 <div className="pointer-events-none absolute -top-12 -right-12 w-28 h-28 rounded-full bg-[#B7E34B]/[0.05] blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />

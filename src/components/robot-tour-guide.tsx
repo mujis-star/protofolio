@@ -849,6 +849,7 @@ const QUICK_PROMPTS = ["Dance", "Flip", "Handstand", "Synapse"];
 
 export function RobotTourGuide() {
   const [mounted, setMounted] = useState(false);
+  const [roomExploreOpen, setRoomExploreOpen] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [panelMode, setPanelMode] = useState<"tour" | "ask">("tour");
@@ -1108,7 +1109,16 @@ export function RobotTourGuide() {
     }
   };
 
-  if (!mounted) return null;
+  useEffect(() => {
+    const onExplore = (e: Event) => {
+      const open = (e as CustomEvent<{ open?: boolean }>).detail?.open;
+      setRoomExploreOpen(Boolean(open));
+    };
+    window.addEventListener("webgl:explore-room", onExplore);
+    return () => window.removeEventListener("webgl:explore-room", onExplore);
+  }, []);
+
+  if (!mounted || roomExploreOpen) return null;
 
   if (isMinimized) {
     return (

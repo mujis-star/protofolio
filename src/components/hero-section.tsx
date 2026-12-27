@@ -45,7 +45,8 @@ function InteractiveTerminal() {
   const [input, setInput] = useState("");
   const [historyCommands, setHistoryCommands] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState<number>(-1);
-  const terminalEndRef = useRef<HTMLDivElement>(null);
+  const terminalScrollRef = useRef<HTMLDivElement>(null);
+  const didMountRef = useRef(false);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     soundManager.playKeypress();
@@ -130,18 +131,29 @@ function InteractiveTerminal() {
   };
 
   useEffect(() => {
-    terminalEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
+    if (terminalScrollRef.current) {
+      terminalScrollRef.current.scrollTo({
+        top: terminalScrollRef.current.scrollHeight,
+        behavior: "smooth",
+      });
+    }
   }, [history]);
 
   return (
     <div className="h-full flex flex-col font-mono text-[11px] sm:text-xs text-[#35C982] text-left">
-      <div className="flex-1 overflow-y-auto space-y-1.5 pr-2 scrollbar-none h-[140px] sm:h-[180px] lg:h-[200px]">
+      <div
+        ref={terminalScrollRef}
+        className="flex-1 overflow-y-auto space-y-1.5 pr-2 scrollbar-none h-[140px] sm:h-[180px] lg:h-[200px]"
+      >
         {history.map((line, i) => (
           <div key={i} className="whitespace-pre-wrap leading-relaxed">
             {line}
           </div>
         ))}
-        <div ref={terminalEndRef} />
       </div>
       <form onSubmit={handleCommand} className="flex items-center mt-2 border-t border-[#252830] pt-2 shrink-0">
         <span className="text-[#B7E34B] mr-2 font-bold">$</span>
@@ -239,6 +251,9 @@ export function HeroSection() {
             >
               <a
                 href="#projects"
+                data-cursor-label="VIEW PROJECTS"
+                data-cursor-meta="SYNAPSE · PRINT PORTAL · 3D LAB · TELEMETRY"
+                data-cursor-status="JUMP"
                 className="group flex h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-[#B7E34B] px-7 text-sm font-bold text-[#101114] transition-all duration-200 hover:bg-[#c5ec63] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7E34B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101114]"
               >
                 <Sparkles className="w-4 h-4" />
@@ -247,6 +262,9 @@ export function HeroSection() {
               <a
                 href="/resume.pdf"
                 download
+                data-cursor-label="RESUME.PDF"
+                data-cursor-meta="DOWNLOAD VERIFIED CV DOCUMENT"
+                data-cursor-status="FILE"
                 className="group flex h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-[#252830] bg-[#191B20] px-7 text-sm font-semibold text-[#F2F4F8] transition-all duration-200 hover:border-[#3a404d] hover:bg-[#20232a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7E34B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#101114]"
               >
                 Download Resume
@@ -259,22 +277,22 @@ export function HeroSection() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 1.0 }}
-              className="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-10 mt-10 border-t border-[#252830] w-full"
+              className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-9 mt-9 border-t border-[#252830] w-full"
             >
               <div>
-                <div className="text-2xl md:text-3xl font-bold text-[#F2F4F8] font-heading">30+</div>
+                <div className="text-xl md:text-2xl font-bold text-[#F2F4F8] font-heading">30+</div>
                 <div className="text-[10px] text-[#949AA8] mt-1 font-mono uppercase tracking-wider">Workstations Managed</div>
               </div>
               <div>
-                <div className="text-2xl md:text-3xl font-bold text-[#B7E34B] font-heading">Gigabit</div>
+                <div className="text-xl md:text-2xl font-bold text-[#B7E34B] font-heading">Gigabit</div>
                 <div className="text-[10px] text-[#949AA8] mt-1 font-mono uppercase tracking-wider">PXE / FOG Network</div>
               </div>
               <div>
-                <div className="text-2xl md:text-3xl font-bold text-[#F2F4F8] font-heading">Zero-Touch</div>
+                <div className="text-xl md:text-2xl font-bold text-[#F2F4F8] font-heading">Zero-Touch</div>
                 <div className="text-[10px] text-[#949AA8] mt-1 font-mono uppercase tracking-wider">Silent Automation</div>
               </div>
               <div>
-                <div className="text-2xl md:text-3xl font-bold text-[#35C982] font-heading">Production</div>
+                <div className="text-xl md:text-2xl font-bold text-[#35C982] font-heading">Production</div>
                 <div className="text-[10px] text-[#949AA8] mt-1 font-mono uppercase tracking-wider">Next.js & Vercel Live</div>
               </div>
             </motion.div>
@@ -285,6 +303,14 @@ export function HeroSection() {
             initial={{ opacity: 0, scale: 0.95, x: 50 }}
             animate={{ opacity: 1, scale: 1, x: 0 }}
             transition={{ duration: 1, delay: 0.4, type: "spring", stiffness: 100 }}
+            data-cursor-target=""
+            data-cursor-label={activeTab === "terminal" ? "LIVE TERMINAL" : "NETWORK TOPOLOGY"}
+            data-cursor-meta={
+              activeTab === "terminal"
+                ? "192.168.1.1 · 30+ STATIONS · LATENCY 0.42MS"
+                : "5 INFRASTRUCTURE NODES · CLICK TO INSPECT"
+            }
+            data-cursor-status={activeTab === "terminal" ? "ONLINE" : "ROUTING"}
             className="relative w-full aspect-square md:aspect-[4/3] lg:aspect-[4/5] xl:aspect-square rounded-2xl overflow-hidden glass-card flex flex-col justify-between"
           >
             {/* Top Bar (Interactive Mode Tabs) */}
@@ -293,6 +319,9 @@ export function HeroSection() {
                 <button
                   type="button"
                   onClick={() => switchTab("terminal")}
+                  data-cursor-label="TERMINAL MODE"
+                  data-cursor-meta="RUN HELP · LAB · NETWORK · PING · PROJECTS"
+                  data-cursor-status={activeTab === "terminal" ? "ACTIVE" : "SWITCH"}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all ${
                     activeTab === "terminal"
                       ? "bg-[#B7E34B] text-[#101114]"
@@ -305,6 +334,9 @@ export function HeroSection() {
                 <button
                   type="button"
                   onClick={() => switchTab("topology")}
+                  data-cursor-label="TOPOLOGY MODE"
+                  data-cursor-meta="INSPECT PFSENSE · SAMBA AD · FOG · 30+ PCS"
+                  data-cursor-status={activeTab === "topology" ? "ACTIVE" : "SWITCH"}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all ${
                     activeTab === "topology"
                       ? "bg-[#B7E34B] text-[#101114]"
@@ -325,11 +357,8 @@ export function HeroSection() {
             {/* Tab 1: Terminal Mode */}
             {activeTab === "terminal" && (
               <div className="relative flex-1 p-4 sm:p-6 overflow-hidden flex flex-col justify-between bg-[#101114]/45">
-                {/* Profile background subtle layer */}
-                <div className="absolute inset-0 z-0 pointer-events-none opacity-10">
-                  <img src="/profile.jpg?v=2" alt="" className="w-full h-full object-cover object-[50%_25%] grayscale" />
-                  <div className="absolute inset-0 bg-[#101114]/85" />
-                </div>
+                {/* Profile background subtle layer temporarily turned off */}
+                <div className="absolute inset-0 z-0 pointer-events-none bg-[#101114]/70" />
                 
                 {/* Subtle scanline */}
                 <motion.div 

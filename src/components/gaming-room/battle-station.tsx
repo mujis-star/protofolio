@@ -3,13 +3,16 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { createMonitorTexture } from "./screen-textures";
+import { createMonitorTexture, MONITOR_SLIDES } from "./screen-textures";
 import { ThemePalette } from "./types";
 import { Targetable3D } from "./targetable-3d";
 
 interface BattleStationProps {
   palette: ThemePalette;
   monitorsOn: boolean;
+  activeSlideIndex?: number;
+  slideProgress?: number;
+  onSelectSlide?: (idx: number) => void;
   onToggleMonitors: () => void;
   onInteract?: (label: string) => void;
 }
@@ -17,15 +20,18 @@ interface BattleStationProps {
 export function BattleStation({
   palette,
   monitorsOn,
+  activeSlideIndex = 0,
+  slideProgress = 0,
+  onSelectSlide,
   onToggleMonitors,
   onInteract,
 }: BattleStationProps) {
   const speakerLeftRef = useRef<THREE.MeshStandardMaterial>(null);
   const speakerRightRef = useRef<THREE.MeshStandardMaterial>(null);
 
-  const mainScreen = useMemo(() => createMonitorTexture("main", 640, 280), []);
-  const leftScreen = useMemo(() => createMonitorTexture("left", 384, 256), []);
-  const rightScreen = useMemo(() => createMonitorTexture("right", 384, 256), []);
+  const mainScreen = useMemo(() => createMonitorTexture("main", 1024, 420), []);
+  const leftScreen = useMemo(() => createMonitorTexture("left", 512, 340), []);
+  const rightScreen = useMemo(() => createMonitorTexture("right", 512, 340), []);
 
   useEffect(() => {
     return () => {
@@ -37,14 +43,25 @@ export function BattleStation({
 
   useFrame((state) => {
     const t = state.clock.getElapsedTime();
-    mainScreen.update(t, palette.primary, monitorsOn);
-    leftScreen.update(t, palette.primary, monitorsOn);
-    rightScreen.update(t, palette.primary, monitorsOn);
+    mainScreen.update(t, palette.primary, monitorsOn, activeSlideIndex, slideProgress);
+    leftScreen.update(t, palette.primary, monitorsOn, activeSlideIndex, slideProgress);
+    rightScreen.update(t, palette.primary, monitorsOn, activeSlideIndex, slideProgress);
 
     const pulse = palette.neonIntensity * (0.75 + 0.25 * Math.sin(t * 5.5));
     if (speakerLeftRef.current) speakerLeftRef.current.emissiveIntensity = pulse;
     if (speakerRightRef.current) speakerRightRef.current.emissiveIntensity = pulse;
   });
+
+  const currentSlide = MONITOR_SLIDES[activeSlideIndex % MONITOR_SLIDES.length];
+  const cycleSlide = (dir: 1 | -1) => {
+    if (onSelectSlide) {
+      const next = (activeSlideIndex + dir + MONITOR_SLIDES.length) % MONITOR_SLIDES.length;
+      onSelectSlide(next);
+      onInteract?.(`Screen: ${MONITOR_SLIDES[next].title}`);
+    } else {
+      onToggleMonitors();
+    }
+  };
 
   // Keycap grid coordinates for 65% mechanical keyboard
   const keycaps = useMemo(() => {
@@ -127,13 +144,20 @@ export function BattleStation({
       </group>
 
       {/* Center Ultrawide Monitor */}
-      <Targetable3D label="CENTER MONITOR">
+      <Targetable3D
+        label={currentSlide.title}
+        meta={monitorsOn ? `${currentSlide.category} · CLICK NEXT SLIDE` : "STANDBY · CLICK WAKE"}
+        status={monitorsOn ? currentSlide.status : "SLEEP"}
+      >
       <group
         position={[-0.18, 1.18, -0.22]}
         onClick={(e) => {
           e.stopPropagation();
-          onToggleMonitors();
-          onInteract?.(monitorsOn ? "Monitors — Standby" : "Monitors — Active");
+          if (!monitorsOn) {
+            onToggleMonitors();
+          } else {
+            cycleSlide(1);
+          }
         }}
       >
         <mesh castShadow>
@@ -161,13 +185,18 @@ export function BattleStation({
       </Targetable3D>
 
       {/* Left Angled Monitor */}
-      <Targetable3D label="LEFT MONITOR">
+      <Targetable3D
+        label="PORTFOLIO INDEX"
+        meta="PROJECT DIRECTORY · CLICK PREV SLIDE"
+        status={monitorsOn ? "ONLINE" : "SLEEP"}
+      >
       <group
         position={[-0.96, 1.17, -0.05]}
         rotation={[0, 0.44, 0]}
         onClick={(e) => {
           e.stopPropagation();
-          onToggleMonitors();
+          if (!monitorsOn) onToggleMonitors();
+          else cycleSlide(-1);
         }}
       >
         <mesh castShadow>
@@ -188,13 +217,18 @@ export function BattleStation({
       </Targetable3D>
 
       {/* Right Angled Monitor */}
-      <Targetable3D label="RIGHT MONITOR">
+      <Targetable3D
+        label="PROFILE & SKILLS"
+        meta="STACK · CONTACT · CLICK NEXT SLIDE"
+        status={monitorsOn ? "ONLINE" : "SLEEP"}
+      >
       <group
         position={[0.58, 1.17, -0.05]}
         rotation={[0, -0.44, 0]}
         onClick={(e) => {
           e.stopPropagation();
-          onToggleMonitors();
+          if (!monitorsOn) onToggleMonitors();
+          else cycleSlide(1);
         }}
       >
         <mesh castShadow>

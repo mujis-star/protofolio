@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { LoadingScreen } from "@/components/loading-screen";
 import { HeroSection } from "@/components/hero-section";
 import { AboutSection } from "@/components/about-section";
@@ -12,10 +12,12 @@ import { AchievementsSection } from "@/components/achievements-section";
 import { ContactSection } from "@/components/contact-section";
 import { GitHubActivity } from "@/components/github-activity";
 import { ArchitectureSection } from "@/components/architecture-section";
+import { StationPortalSection } from "@/components/station-portal-section";
 import { RobotTourGuide } from "@/components/robot-tour-guide";
 
 export default function Home() {
   const [isLoading, setIsLoading] = useState(true);
+  const handleBootComplete = useCallback(() => setIsLoading(false), []);
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://mujeeb-rahman-protfolio.vercel.app";
 
@@ -29,7 +31,7 @@ export default function Home() {
       "jobTitle": "Systems, Network & Full-Stack Builder",
       "description": "Builder of Synapse, DiGiHub Print Portal, DIGIHUB Telemetry 2.0, and the 3D Computing Lab Twin in Kannur, Kerala.",
       "url": siteUrl,
-      "image": `${siteUrl}/profile.jpg`,
+      "image": `${siteUrl}/images/projects/synapse.jpg`,
       "address": {
         "@type": "PostalAddress",
         "addressLocality": "Kannur",
@@ -59,7 +61,7 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <LoadingScreen onComplete={() => setIsLoading(false)} />
+      <LoadingScreen onComplete={handleBootComplete} />
 
       {/* Keep content always visible in DOM/paint for instant SEO indexing */}
       <div>
@@ -73,6 +75,7 @@ export default function Home() {
         <ExperienceSection />
         <GitHubActivity />
         <ContactSection />
+        <StationPortalSection />
       </div>
 
       {!isLoading && <RobotTourGuide />}

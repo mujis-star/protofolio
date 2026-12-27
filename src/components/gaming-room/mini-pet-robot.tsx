@@ -195,7 +195,11 @@ export function MiniPetRobot({ palette, onInteract }: MiniPetRobotProps) {
 
   // Scale 0.25 puts feet cleanly around y = 0 when inner group sits at y = 0.295
   return (
-    <Targetable3D label="MINI LAB-BOT">
+    <Targetable3D
+      label="MINI LAB-BOT"
+      meta="COMPANION UNIT · CLICK INTERACT"
+      status="ACTIVE"
+    >
     <group
       ref={petRef}
       position={[0.72, 0, 0.28]}
