@@ -38,7 +38,13 @@ export function ExperienceSection() {
               <div className="absolute left-[-5px] md:left-1/2 md:-translate-x-1/2 top-1.5 w-2.5 h-2.5 rounded-full bg-[#B7E34B] ring-4 ring-[#101114] z-10" />
               
               <div className={`md:w-1/2 flex ${index % 2 === 0 ? "md:pr-12 md:justify-end" : "md:pl-12 md:justify-start md:ml-auto"}`}>
-                <div className="glass-card p-6 sm:p-7 rounded-2xl w-full text-left">
+                <div
+                  data-cursor-target=""
+                  data-cursor-label={exp.role}
+                  data-cursor-meta={`${exp.company} · ${exp.period}`}
+                  data-cursor-status="ROLE"
+                  className="glass-card p-6 sm:p-7 rounded-2xl w-full text-left"
+                >
                   <span className="inline-block px-3 py-1 mb-3 text-xs font-mono font-semibold text-[#B7E34B] bg-[#101114] border border-[#252830] rounded-full">
                     {exp.period}
                   </span>

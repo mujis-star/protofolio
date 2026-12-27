@@ -341,18 +341,18 @@ export function BattleStation({
         </group>
       ))}
 
-      {/* Boom Arm + Condenser Microphone */}
-      <group position={[-0.78, 0.785, -0.35]}>
-        <mesh position={[0, 0.18, 0.12]} rotation={[0.55, 0, 0]} castShadow>
-          <cylinderGeometry args={[0.01, 0.01, 0.42, 10]} />
+      {/* Boom Arm + Condenser Microphone (positioned left so monitors stay 100% clear) */}
+      <group position={[-1.12, 0.785, -0.05]} rotation={[0, 0.55, 0]}>
+        <mesh position={[0, 0.18, 0.12]} rotation={[0.5, 0, 0]} castShadow>
+          <cylinderGeometry args={[0.01, 0.01, 0.38, 10]} />
           <meshStandardMaterial color="#121518" roughness={0.4} metalness={0.8} />
         </mesh>
-        <mesh position={[0.14, 0.34, 0.32]} rotation={[0, 0, -0.7]} castShadow>
-          <cylinderGeometry args={[0.009, 0.009, 0.36, 10]} />
+        <mesh position={[0.08, 0.32, 0.28]} rotation={[0, 0, -0.55]} castShadow>
+          <cylinderGeometry args={[0.009, 0.009, 0.28, 10]} />
           <meshStandardMaterial color="#121518" roughness={0.4} metalness={0.8} />
         </mesh>
         {/* Mic body */}
-        <group position={[0.28, 0.26, 0.38]}>
+        <group position={[0.16, 0.26, 0.32]}>
           <mesh castShadow>
             <cylinderGeometry args={[0.028, 0.028, 0.11, 16]} />
             <meshStandardMaterial color="#181c20" roughness={0.3} metalness={0.7} />

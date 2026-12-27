@@ -13,7 +13,6 @@ import { ContactSection } from "@/components/contact-section";
 import { GitHubActivity } from "@/components/github-activity";
 import { ArchitectureSection } from "@/components/architecture-section";
 import { StationPortalSection } from "@/components/station-portal-section";
-import { RobotTourGuide } from "@/components/robot-tour-guide";
 
 export default function Home() {
   const [isLoading, setIsLoading] = useState(true);
@@ -77,8 +76,6 @@ export default function Home() {
         <ContactSection />
         <StationPortalSection />
       </div>
-
-      {!isLoading && <RobotTourGuide />}
     </>
   );
 }

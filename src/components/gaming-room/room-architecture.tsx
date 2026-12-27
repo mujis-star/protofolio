@@ -14,7 +14,9 @@ interface RoomArchitectureProps {
 }
 
 const HEX_POSITIONS: [number, number, number][] = [
+  [-1.88, 2.06, -2.38],
   [-1.55, 2.25, -2.38],
+  [-1.55, 1.87, -2.38],
   [-1.22, 2.44, -2.38],
   [-1.22, 2.06, -2.38],
   [-0.89, 2.25, -2.38],
@@ -22,11 +24,18 @@ const HEX_POSITIONS: [number, number, number][] = [
   [-0.56, 2.44, -2.38],
   [-0.56, 2.06, -2.38],
   [-0.23, 2.25, -2.38],
+  [-0.23, 1.87, -2.38],
   [0.10, 2.44, -2.38],
   [0.10, 2.06, -2.38],
   [0.43, 2.25, -2.38],
-  [-1.55, 1.87, -2.38],
+  [0.43, 1.87, -2.38],
+  [0.76, 2.44, -2.38],
+  [0.76, 2.06, -2.38],
+  [1.09, 2.25, -2.38],
 ];
+
+const BACK_WALL_BULBS: number[] = [-2.2, -1.1, 0, 1.1, 2.2];
+const LEFT_WALL_BULBS: number[] = [-1.45, 0.75];
 
 export function RoomArchitecture({
   palette,
@@ -271,6 +280,94 @@ export function RoomArchitecture({
             <boxGeometry args={[1.88, 0.035, 0.02]} />
             <meshStandardMaterial color="#111517" roughness={0.5} metalness={0.6} />
           </mesh>
+        ))}
+      </group>
+
+      {/* Back Wall Glowing Sconce Bulbs (5 fixtures) */}
+      <group>
+        {BACK_WALL_BULBS.map((bx, idx) => (
+          <group key={bx} position={[bx, 3.22, -2.38]}>
+            {/* Anodized wall socket plate */}
+            <mesh rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.085, 0.095, 0.04, 20]} />
+              <meshStandardMaterial color="#111519" roughness={0.35} metalness={0.85} />
+            </mesh>
+            {/* Glowing bulb globe */}
+            <mesh position={[0, -0.02, 0.08]}>
+              <sphereGeometry args={[0.072, 20, 20]} />
+              <meshStandardMaterial
+                color={idx % 2 === 0 ? palette.primary : palette.accent}
+                emissive={idx % 2 === 0 ? palette.primary : palette.accent}
+                emissiveIntensity={roomLightsOn ? palette.neonIntensity * 1.15 : 0.75}
+                toneMapped={false}
+              />
+            </mesh>
+            {/* Subtle halo ring */}
+            <mesh position={[0, -0.02, 0.025]}>
+              <ringGeometry args={[0.09, 0.115, 24]} />
+              <meshBasicMaterial
+                color={palette.primary}
+                transparent
+                opacity={roomLightsOn ? 0.35 : 0.18}
+              />
+            </mesh>
+            {idx % 2 === 0 && (
+              <pointLight
+                position={[0, -0.05, 0.35]}
+                color={palette.primary}
+                intensity={roomLightsOn ? 1.5 : 0.7}
+                distance={3.6}
+                decay={2}
+              />
+            )}
+          </group>
+        ))}
+      </group>
+
+      {/* Vertical Flanking LED Light Bars on Back Wall */}
+      {[-2.68, 2.28].map((lx) => (
+        <group key={lx} position={[lx, 1.72, -2.41]}>
+          <mesh>
+            <boxGeometry args={[0.07, 1.78, 0.04]} />
+            <meshStandardMaterial color="#0e1216" roughness={0.4} metalness={0.8} />
+          </mesh>
+          <mesh position={[0, 0, 0.026]}>
+            <boxGeometry args={[0.028, 1.66, 0.015]} />
+            <meshStandardMaterial
+              color={palette.primary}
+              emissive={palette.primary}
+              emissiveIntensity={roomLightsOn ? palette.neonIntensity * 1.05 : 0.65}
+              toneMapped={false}
+            />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Left Wall Glowing Sconce Bulbs */}
+      <group>
+        {LEFT_WALL_BULBS.map((bz) => (
+          <group key={bz} position={[-3.5, 2.86, bz]} rotation={[0, Math.PI / 2, 0]}>
+            <mesh rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.078, 0.088, 0.04, 20]} />
+              <meshStandardMaterial color="#111519" roughness={0.35} metalness={0.85} />
+            </mesh>
+            <mesh position={[0, 0, 0.075]}>
+              <sphereGeometry args={[0.068, 18, 18]} />
+              <meshStandardMaterial
+                color={palette.accent}
+                emissive={palette.accent}
+                emissiveIntensity={roomLightsOn ? palette.neonIntensity : 0.6}
+                toneMapped={false}
+              />
+            </mesh>
+            <pointLight
+              position={[0, 0, 0.35]}
+              color={palette.primary}
+              intensity={roomLightsOn ? 1.1 : 0.5}
+              distance={3.2}
+              decay={2}
+            />
+          </group>
         ))}
       </group>
 

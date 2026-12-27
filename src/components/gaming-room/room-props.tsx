@@ -41,8 +41,8 @@ export function RoomProps({ palette, onInteract }: RoomPropsProps) {
       >
       <group
         ref={chairRef}
-        position={[-0.12, 0, -0.35]}
-        rotation={[0, 0.28, 0]}
+        position={[0.76, 0, 0.05]}
+        rotation={[0, -0.62, 0]}
         onClick={handleChairClick}
       >
         {/* 5-Star Caster Base */}

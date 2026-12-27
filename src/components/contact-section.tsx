@@ -91,6 +91,10 @@ export function ContactSection() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, margin: "-100px" }}
             transition={{ duration: 0.8, delay: 0.2 }}
+            data-cursor-target=""
+            data-cursor-label="CONTACT COORDINATES"
+            data-cursor-meta={`${data.personal.email} · ${data.personal.location}`}
+            data-cursor-status="ONLINE"
             className="flex flex-col justify-between gap-8 p-6 sm:p-8 rounded-2xl glass-card"
           >
             <div className="relative z-10">
@@ -155,7 +159,14 @@ export function ContactSection() {
             viewport={{ once: true, margin: "-100px" }}
             transition={{ duration: 0.8, delay: 0.4 }}
           >
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-7 sm:p-8 rounded-2xl glass-card">
+            <form
+              onSubmit={handleSubmit}
+              data-cursor-target=""
+              data-cursor-label="MESSAGE DISPATCH"
+              data-cursor-meta="FIRESTORE + RESEND API PIPELINE"
+              data-cursor-status="READY"
+              className="flex flex-col gap-4 p-7 sm:p-8 rounded-2xl glass-card"
+            >
               <div className="flex flex-col gap-2">
                 <label htmlFor="name" className="text-xs font-mono uppercase tracking-wider text-[#949AA8] ml-0.5">Name</label>
                 <input
@@ -196,6 +207,9 @@ export function ContactSection() {
               <button
                 type="submit"
                 disabled={isSubmitting}
+                data-cursor-label="SEND MESSAGE"
+                data-cursor-meta="TRANSMIT VIA RESEND API"
+                data-cursor-status="SEND"
                 className="h-12 flex items-center justify-center gap-2 rounded-full bg-[#B7E34B] hover:bg-[#c5ec63] text-[#101114] font-bold text-sm transition-colors disabled:opacity-70"
               >
                 {isSubmitting ? (

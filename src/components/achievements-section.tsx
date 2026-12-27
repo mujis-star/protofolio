@@ -36,6 +36,10 @@ export function AchievementsSection() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-100px" }}
                 transition={{ duration: 0.8, delay: index * 0.2 }}
+                data-cursor-target=""
+                data-cursor-label={achievement.title}
+                data-cursor-meta={`${achievement.category} · ${achievement.date}`}
+                data-cursor-status="MILESTONE"
                 className="group relative p-7 rounded-2xl glass-card overflow-hidden"
               >
                 <div className="relative z-10">

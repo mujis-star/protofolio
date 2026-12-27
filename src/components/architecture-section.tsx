@@ -64,6 +64,10 @@ export function ArchitectureSection() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-100px" }}
                 transition={{ duration: 0.6, delay: index * 0.1 }}
+                data-cursor-target=""
+                data-cursor-label={tech.title}
+                data-cursor-meta="PORTFOLIO ARCHITECTURE MODULE"
+                data-cursor-status="ACTIVE"
                 className="p-7 rounded-2xl glass-card flex flex-col justify-center"
               >
                 <div className={`w-11 h-11 rounded-xl flex items-center justify-center border mb-5 ${tech.color}`}>

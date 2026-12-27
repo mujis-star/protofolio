@@ -25,14 +25,14 @@ export const CAMERA_PRESETS: CameraPreset[] = [
   {
     id: "screen-focus",
     label: "Monitor Focus",
-    position: [-0.18, 1.18, -0.61],
-    target: [-0.18, 1.18, -1.453],
+    position: [-0.18, 1.2, -0.22],
+    target: [-0.18, 1.18, -1.45],
   },
   {
     id: "battlestation",
     label: "Battle Station",
-    position: [-0.18, 1.44, 0.18],
-    target: [-0.18, 1.18, -1.45],
+    position: [-0.12, 1.52, 0.92],
+    target: [-0.12, 1.16, -1.35],
   },
   {
     id: "pc-rig",

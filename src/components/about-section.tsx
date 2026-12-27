@@ -98,7 +98,14 @@ export function AboutSection() {
             </div>
           </div>
           
-          <div ref={imageRef} className="relative aspect-square md:aspect-[4/5] rounded-2xl overflow-hidden bg-[#191B20] border border-[#252830] flex items-center justify-center group">
+          <div
+            ref={imageRef}
+            data-cursor-target=""
+            data-cursor-label="MUJEEB RAHMAN"
+            data-cursor-meta="KANNUR, IN · PORTRAIT OFFLINE"
+            data-cursor-status="ID"
+            className="relative aspect-square md:aspect-[4/5] rounded-2xl overflow-hidden bg-[#191B20] border border-[#252830] flex items-center justify-center group"
+          >
             {/* Profile image temporarily turned off — swap false -> true to re-enable */}
             {false ? (
               <img 

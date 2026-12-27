@@ -337,24 +337,24 @@ function UnifiedScene({
         THREE.MathUtils.lerp(-0.4, -1.45, ease)
       );
     } else {
-      // Act 4: Zoom RIGHT INTO the center ultrawide monitor so the content fills the view!
+      // Act 4: Zoom cleanly into the full triple-monitor desk (showing monitors, desk robot & wall bulbs)
       const t = THREE.MathUtils.clamp((p - 0.78) / 0.22, 0, 1);
       const ease = t * t * (3 - 2 * t);
       const aspect = Math.max(0.5, size.width / Math.max(1, size.height));
       const fovRad = ((camera as THREE.PerspectiveCamera).fov || 48) * (Math.PI / 180);
       const tanHalfFov = Math.tan(fovRad * 0.5);
-      // Fit 1.01 x 0.415 ultrawide screen cleanly at ~84% viewport width/height
-      const distForWidth = (1.01 / 0.84) / (2 * tanHalfFov * aspect);
-      const distForHeight = (0.415 / 0.74) / (2 * tanHalfFov);
+      // Fit the entire triple-monitor spread (~2.25 x 1.05) cleanly with room breathing around it
+      const distForWidth = (2.35 / 0.86) / (2 * tanHalfFov * aspect);
+      const distForHeight = (1.15 / 0.78) / (2 * tanHalfFov);
       const idealDist = Math.max(distForWidth, distForHeight);
-      const screenZ = -1.453 + idealDist;
+      const stationZ = -1.35 + idealDist;
 
       _camPos.set(
-        THREE.MathUtils.lerp(2.1, -0.18, ease),
-        THREE.MathUtils.lerp(1.75, 1.18, ease),
-        THREE.MathUtils.lerp(2.4, screenZ, ease)
+        THREE.MathUtils.lerp(2.1, -0.14, ease),
+        THREE.MathUtils.lerp(1.75, 1.48, ease),
+        THREE.MathUtils.lerp(2.4, stationZ, ease)
       );
-      _camTarget.set(-0.18, 1.18, -1.453);
+      _camTarget.set(-0.14, 1.18, -1.35);
     }
 
     camera.position.lerp(_camPos, Math.min(1, clampedDelta * 5.2));
@@ -462,12 +462,15 @@ function UnifiedScene({
           ref={controlsRef}
           enableDamping
           dampingFactor={0.06}
+          enableZoom
+          enablePan
+          enableRotate
           autoRotate={autoOrbit}
           autoRotateSpeed={0.65}
-          minDistance={1.1}
-          maxDistance={9.5}
-          maxPolarAngle={Math.PI / 2 - 0.04}
-          minPolarAngle={0.2}
+          minDistance={0.55}
+          maxDistance={13.5}
+          maxPolarAngle={Math.PI / 2 - 0.02}
+          minPolarAngle={0.08}
           onStart={() => {
             isPresetTransitioning.current = false;
           }}
@@ -687,7 +690,7 @@ export function AnimatedBackground() {
                   : "CLICK FOR INTERACTIVE CONTROLS"
           }
           data-cursor-status={phase}
-          className="hidden sm:flex fixed bottom-5 left-16 z-30 items-center gap-3 px-3.5 py-2 rounded-full bg-[#101318]/80 backdrop-blur-xl border border-white/[0.1] hover:border-[#35C982]/50 transition-all cursor-pointer"
+          className="hidden sm:flex fixed bottom-16 left-5 z-30 items-center gap-3 px-3.5 py-2 rounded-full bg-[#101318]/80 backdrop-blur-xl border border-white/[0.1] hover:border-[#35C982]/50 transition-all cursor-pointer"
         >
           <span
             className={`w-2 h-2 rounded-full ${

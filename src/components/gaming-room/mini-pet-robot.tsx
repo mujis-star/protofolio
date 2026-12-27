@@ -14,13 +14,16 @@ interface MiniPetRobotProps {
 
 type PetMood = "roam" | "wave" | "spin" | "hop";
 
+// Safe runway along the open front edge of the desk (y = 0.785)
+const DESK_SURFACE_Y = 0.785;
+const PET_SCALE = 0.17;
+const PET_BASE_Y = 0.207;
+
 const WAYPOINTS: [number, number][] = [
-  [0.72, 0.28],
-  [0.95, 0.85],
-  [0.25, 1.05],
-  [-0.65, 0.72],
-  [-0.95, 0.15],
-  [0.45, 0.55],
+  [0.52, -0.94],
+  [0.56, -1.04],
+  [0.50, -0.89],
+  [0.58, -0.95],
 ];
 
 /**
@@ -74,7 +77,7 @@ export function MiniPetRobot({ palette, onInteract }: MiniPetRobotProps) {
           pauseTimerRef.current = 1.8 + (waypointIdxRef.current % 3) * 0.8;
         } else {
           isWalking = true;
-          const speed = 0.42;
+          const speed = 0.18;
           petRef.current.position.x += (dx / dist) * speed * dt;
           petRef.current.position.z += (dz / dist) * speed * dt;
 
@@ -87,21 +90,20 @@ export function MiniPetRobot({ palette, onInteract }: MiniPetRobotProps) {
         }
       }
 
-      const baseY = 0.305;
       bodyRef.current.position.y =
-        baseY +
+        PET_BASE_Y +
         (isWalking
-          ? Math.abs(Math.sin(t * 9)) * 0.045
-          : Math.sin(t * 2.2) * 0.025);
+          ? Math.abs(Math.sin(t * 9)) * 0.028
+          : Math.sin(t * 2.2) * 0.015);
       bodyRef.current.rotation.y = THREE.MathUtils.lerp(bodyRef.current.rotation.y, 0, dt * 6);
     } else if (mood === "spin") {
       bodyRef.current.rotation.y += dt * 10;
-      bodyRef.current.position.y = 0.305 + Math.abs(Math.sin(t * 6)) * 0.16;
+      bodyRef.current.position.y = PET_BASE_Y + Math.abs(Math.sin(t * 6)) * 0.11;
     } else if (mood === "hop") {
-      bodyRef.current.position.y = 0.305 + Math.abs(Math.sin(t * 8)) * 0.24;
+      bodyRef.current.position.y = PET_BASE_Y + Math.abs(Math.sin(t * 8)) * 0.16;
       bodyRef.current.rotation.y = THREE.MathUtils.lerp(bodyRef.current.rotation.y, 0, dt * 6);
     } else if (mood === "wave") {
-      bodyRef.current.position.y = 0.305 + Math.sin(t * 3) * 0.03;
+      bodyRef.current.position.y = PET_BASE_Y + Math.sin(t * 3) * 0.02;
       bodyRef.current.rotation.y = THREE.MathUtils.lerp(bodyRef.current.rotation.y, 0, dt * 6);
     }
 
@@ -202,17 +204,17 @@ export function MiniPetRobot({ palette, onInteract }: MiniPetRobotProps) {
     >
     <group
       ref={petRef}
-      position={[0.72, 0, 0.28]}
-      rotation={[0, -0.5, 0]}
+      position={[0.52, DESK_SURFACE_Y, -0.94]}
+      rotation={[0, -0.25, 0]}
       onClick={handlePetClick}
     >
-      {/* Subtle glowing under-pet ring */}
-      <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.14, 0.17, 24]} />
-        <meshBasicMaterial color={palette.primary} transparent opacity={0.35} />
+      {/* Subtle glowing under-pet desk ring */}
+      <mesh position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.09, 0.112, 24]} />
+        <meshBasicMaterial color={palette.primary} transparent opacity={0.4} />
       </mesh>
 
-      <group ref={bodyRef} scale={0.25} position={[0, 0.305, 0]}>
+      <group ref={bodyRef} scale={PET_SCALE} position={[0, PET_BASE_Y, 0]}>
         <group position={[0, 0, 0]}>
           {/* Head */}
           <group ref={headRef} position={[0, 1.02, 0]}>
