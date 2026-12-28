@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { EarthGlobe, EARTH_RADIUS } from "@/components/webgl/earth-globe";
+import { smoothScrollTo } from "@/components/smooth-scroll";
 import { MONITOR_SLIDES } from "@/components/gaming-room/screen-textures";
 import { DesktopOS } from "@/components/gaming-room/desktop-os";
 import type { DeskBotAction } from "@/components/gaming-room/mini-pet-robot";
@@ -110,8 +111,9 @@ interface UnifiedSceneProps {
   lightingMode: LightingMode;
   presetId: CameraPresetId;
   monitorsOn: boolean;
+  isRoomVisibleRef: React.MutableRefObject<boolean>;
   activeSlideIndex: number;
-  slideProgress: number;
+  slideProgressRef: React.MutableRefObject<number>;
   onSelectSlide: (idx: number) => void;
   fanSpeed: FanSpeedMode;
   roomLightsOn: boolean;
@@ -120,7 +122,8 @@ interface UnifiedSceneProps {
   onToggleMonitors: () => void;
   onCycleFanSpeed: () => void;
   onInteract: (label: string) => void;
-  onPhaseChange: (phase: JourneyPhase, progress: number) => void;
+  onPhaseChange: (phase: JourneyPhase) => void;
+  onProgressSample: (progress: number) => void;
 }
 
 const _camPos = new THREE.Vector3();
@@ -135,8 +138,9 @@ function UnifiedScene({
   lightingMode,
   presetId,
   monitorsOn,
+  isRoomVisibleRef,
   activeSlideIndex,
-  slideProgress,
+  slideProgressRef,
   onSelectSlide,
   fanSpeed,
   roomLightsOn,
@@ -146,6 +150,7 @@ function UnifiedScene({
   onCycleFanSpeed,
   onInteract,
   onPhaseChange,
+  onProgressSample,
 }: UnifiedSceneProps) {
   const { camera, scene, size } = useThree();
   const controlsRef = useRef<OrbitControlsImpl>(null);
@@ -155,9 +160,7 @@ function UnifiedScene({
   const scrollProgressRef = useRef(0);
   const smoothProgressRef = useRef(0);
   const earthVisRef = useRef(1);
-  const isRoomVisibleRef = useRef(false);
   const lastReportedPhase = useRef<JourneyPhase>("ORBIT");
-  const lastReportTime = useRef(0);
 
   const roomAmbientRef = useRef<THREE.AmbientLight>(null);
   const roomHemiRef = useRef<THREE.HemisphereLight>(null);
@@ -227,14 +230,13 @@ function UnifiedScene({
     const roomMix = exploreMode ? 1 : THREE.MathUtils.smoothstep(p, 0.50, 0.66);
     earthVisRef.current = earthVis;
 
-    // Report phase changes sparingly (not every frame)
+    // Update progress bar DOM directly and only trigger React state when crossing a phase boundary
     const phase: JourneyPhase =
       p < 0.30 ? "ORBIT" : p < 0.54 ? "DESCENT" : p < 0.78 ? "STATION" : "SCREEN";
-    const now = state.clock.getElapsedTime();
-    if (phase !== lastReportedPhase.current || now - lastReportTime.current > 0.18) {
+    onProgressSample(p);
+    if (phase !== lastReportedPhase.current) {
       lastReportedPhase.current = phase;
-      lastReportTime.current = now;
-      onPhaseChange(phase, p);
+      onPhaseChange(phase);
     }
 
     // Background & fog seamlessly morph from deep orbital space -> dark emerald Battle Station
@@ -447,7 +449,7 @@ function UnifiedScene({
           monitorsOn={monitorsOn}
           isRoomVisibleRef={isRoomVisibleRef}
           activeSlideIndex={activeSlideIndex}
-          slideProgress={slideProgress}
+          slideProgressRef={slideProgressRef}
           onSelectSlide={onSelectSlide}
           onToggleMonitors={onToggleMonitors}
           onInteract={onInteract}
@@ -498,13 +500,15 @@ export function AnimatedBackground() {
   const [presetId, setPresetId] = useState<CameraPresetId>("overview");
   const [monitorsOn, setMonitorsOn] = useState(true);
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
-  const [slideProgress, setSlideProgress] = useState(0);
+  const slideProgressRef = useRef(0);
+  const isRoomVisibleRef = useRef(false);
   const [fanSpeed, setFanSpeed] = useState<FanSpeedMode>("gaming");
   const [roomLightsOn, setRoomLightsOn] = useState(true);
   const [autoOrbit, setAutoOrbit] = useState(false);
   const [statusToast, setStatusToast] = useState<string | null>(null);
   const [phase, setPhase] = useState<JourneyPhase>("ORBIT");
-  const [progress, setProgress] = useState(0);
+  const progressRef = useRef(0);
+  const progressBarRef = useRef<HTMLSpanElement>(null);
 
   // Desk Bot AI Assistant state
   const [botChatOpen, setBotChatOpen] = useState(false);
@@ -539,8 +543,8 @@ export function AnimatedBackground() {
 
   const dispatchBotAction = useCallback((action: DeskBotAction, toast?: string) => {
     // If user is high up on the page (outside the Battle Station), glide smoothly down to watch the desk bot!
-    if (action !== "wave" && !exploreMode && progress < 0.6) {
-      document.getElementById("station")?.scrollIntoView({ behavior: "smooth" });
+    if (action !== "wave" && !exploreMode && progressRef.current < 0.6) {
+      smoothScrollTo("station");
       window.setTimeout(() => {
         window.dispatchEvent(new CustomEvent("deskbot:action", { detail: { action } }));
       }, 650);
@@ -553,7 +557,7 @@ export function AnimatedBackground() {
         setStatusToast((prev) => (prev === toast ? null : prev));
       }, 2200);
     }
-  }, [exploreMode, progress]);
+  }, [exploreMode]);
 
   const sendBotMessage = useCallback(
     async (rawText: string) => {
@@ -601,7 +605,7 @@ export function AnimatedBackground() {
         const data = await res.json();
         setBotMode(data.mode === "openai" || data.mode === "gemini" ? "AI LIVE" : "SMART");
         if (data.navigateTo) {
-          document.getElementById(data.navigateTo)?.scrollIntoView({ behavior: "smooth" });
+          smoothScrollTo(data.navigateTo);
         }
         if (data.action) {
           dispatchBotAction(data.action as DeskBotAction);
@@ -658,16 +662,20 @@ export function AnimatedBackground() {
     };
   }, [setExploreOpen]);
 
-  // Lock body scroll while exploring the room OR using the full Desktop OS
+  // Lock both body scroll AND Lenis wheel interception while exploring the room or using Desktop OS
   useEffect(() => {
-    if (!exploreMode && !pcOsOpen) {
+    const locked = exploreMode || pcOsOpen;
+    if (!locked) {
       window.dispatchEvent(new CustomEvent("cursor:3d-target", { detail: null }));
+      window.dispatchEvent(new CustomEvent("lenis:lock", { detail: { locked: false } }));
       return;
     }
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    window.dispatchEvent(new CustomEvent("lenis:lock", { detail: { locked: true } }));
     return () => {
       document.body.style.overflow = prev;
+      window.dispatchEvent(new CustomEvent("lenis:lock", { detail: { locked: false } }));
     };
   }, [exploreMode, pcOsOpen]);
 
@@ -694,26 +702,36 @@ export function AnimatedBackground() {
     });
   }, [triggerToast]);
 
-  const handlePhaseChange = useCallback((nextPhase: JourneyPhase, nextProgress: number) => {
+  const handlePhaseChange = useCallback((nextPhase: JourneyPhase) => {
     setPhase(nextPhase);
-    setProgress(nextProgress);
   }, []);
 
-  // Auto-cycle the real portfolio slides on the 3D computer screens
+  const handleProgressSample = useCallback((nextProgress: number) => {
+    progressRef.current = nextProgress;
+    if (progressBarRef.current) {
+      progressBarRef.current.style.width = `${Math.round(nextProgress * 100)}%`;
+    }
+  }, []);
+
+  // Auto-cycle the real portfolio slides on the 3D computer screens (via ref to avoid React re-renders!)
   useEffect(() => {
     if (!monitorsOn) return;
     const duration = 6000;
     let start = performance.now();
     const tick = window.setInterval(() => {
+      if (!isRoomVisibleRef.current) {
+        start = performance.now() - slideProgressRef.current * duration;
+        return;
+      }
       const elapsed = performance.now() - start;
       if (elapsed >= duration) {
         start = performance.now();
-        setSlideProgress(0);
+        slideProgressRef.current = 0;
         setActiveSlideIndex((prev) => (prev + 1) % MONITOR_SLIDES.length);
       } else {
-        setSlideProgress(elapsed / duration);
+        slideProgressRef.current = elapsed / duration;
       }
-    }, 120);
+    }, 150);
     return () => window.clearInterval(tick);
   }, [monitorsOn, activeSlideIndex]);
 
@@ -722,10 +740,10 @@ export function AnimatedBackground() {
       const detail = (e as CustomEvent<{ index?: number; delta?: number }>).detail;
       if (typeof detail?.index === "number") {
         setActiveSlideIndex(detail.index % MONITOR_SLIDES.length);
-        setSlideProgress(0);
+        slideProgressRef.current = 0;
       } else if (typeof detail?.delta === "number") {
         setActiveSlideIndex((prev) => (prev + detail.delta! + MONITOR_SLIDES.length) % MONITOR_SLIDES.length);
-        setSlideProgress(0);
+        slideProgressRef.current = 0;
       }
     };
     window.addEventListener("webgl:screen-slide", onSelectEvent);
@@ -734,7 +752,7 @@ export function AnimatedBackground() {
 
   const handleSelectSlide = useCallback((idx: number) => {
     setActiveSlideIndex(idx % MONITOR_SLIDES.length);
-    setSlideProgress(0);
+    slideProgressRef.current = 0;
   }, []);
 
   const palette = LIGHTING_PALETTES[lightingMode];
@@ -777,8 +795,9 @@ export function AnimatedBackground() {
             lightingMode={lightingMode}
             presetId={presetId}
             monitorsOn={monitorsOn}
+            isRoomVisibleRef={isRoomVisibleRef}
             activeSlideIndex={activeSlideIndex}
-            slideProgress={slideProgress}
+            slideProgressRef={slideProgressRef}
             onSelectSlide={handleSelectSlide}
             fanSpeed={fanSpeed}
             roomLightsOn={roomLightsOn}
@@ -788,6 +807,7 @@ export function AnimatedBackground() {
             onCycleFanSpeed={cycleFanSpeed}
             onInteract={triggerToast}
             onPhaseChange={handlePhaseChange}
+            onProgressSample={handleProgressSample}
           />
         </Canvas>
 
@@ -805,7 +825,7 @@ export function AnimatedBackground() {
             if (phase === "STATION" || phase === "SCREEN") {
               setExploreOpen(true);
             } else {
-              document.getElementById("station")?.scrollIntoView({ behavior: "smooth" });
+              smoothScrollTo("station");
             }
           }}
           data-cursor-label={phase === "SCREEN" ? "IN-MONITOR VIEW" : phase === "STATION" ? "EXPLORE ROOM" : "JUMP TO STATION"}
@@ -837,8 +857,9 @@ export function AnimatedBackground() {
           </span>
           <span className="w-14 h-1 rounded-full bg-white/10 overflow-hidden">
             <span
-              className="block h-full bg-gradient-to-r from-[#35C982] to-[#B7E34B] transition-all duration-150"
-              style={{ width: `${Math.round(progress * 100)}%` }}
+              ref={progressBarRef}
+              className="block h-full bg-gradient-to-r from-[#35C982] to-[#B7E34B]"
+              style={{ width: "0%" }}
             />
           </span>
         </button>
@@ -1104,10 +1125,10 @@ export function AnimatedBackground() {
               </span>
             </div>
             <div className="flex items-center gap-1.5">
-              {!exploreMode && progress < 0.6 && (
+              {!exploreMode && phase !== "STATION" && phase !== "SCREEN" && (
                 <button
                   type="button"
-                  onClick={() => document.getElementById("station")?.scrollIntoView({ behavior: "smooth" })}
+                  onClick={() => smoothScrollTo("station")}
                   className="px-2 py-0.5 rounded-md text-[9px] font-mono border border-[#35C982]/40 text-[#35C982] hover:bg-[#35C982]/15 transition-colors cursor-pointer"
                 >
                   View Bot

@@ -14,7 +14,8 @@ export function AboutSection() {
   const imageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (imageRef.current) {
+    if (!imageRef.current) return;
+    const ctx = gsap.context(() => {
       gsap.to(imageRef.current, {
         yPercent: 20,
         ease: "none",
@@ -25,7 +26,8 @@ export function AboutSection() {
           scrub: true,
         },
       });
-    }
+    });
+    return () => ctx.revert();
   }, []);
 
   return (

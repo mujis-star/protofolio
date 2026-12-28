@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, User, Wrench, FolderGit2, Briefcase, Mail, FileText, Sparkles } from "lucide-react";
+import { smoothScrollTo } from "@/components/smooth-scroll";
 
 export function CommandPalette() {
   const [isOpen, setIsOpen] = useState(false);
@@ -51,10 +52,7 @@ export function CommandPalette() {
     if (item.external) {
       window.open(item.href, "_blank", "noopener,noreferrer");
     } else {
-      const target = document.getElementById(item.href.replace("#", ""));
-      if (target) {
-        target.scrollIntoView({ behavior: "smooth" });
-      }
+      smoothScrollTo(item.href.replace("#", ""));
     }
   };
 

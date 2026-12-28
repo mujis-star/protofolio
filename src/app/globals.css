@@ -132,22 +132,9 @@
   }
 }
 
-/* Custom Lenis Smooth Scroll Overrides */
-html.lenis,
-html.lenis body {
-  height: auto !important;
-}
-
+/* Keep smooth scroll controlled solely by Lenis (lenis/dist/lenis.css handles height/overflow/prevent) */
 .lenis.lenis-smooth {
   scroll-behavior: auto !important;
-}
-
-.lenis.lenis-smooth [data-lenis-prevent] {
-  overscroll-behavior: contain;
-}
-
-.lenis.lenis-stopped {
-  overflow: hidden;
 }
 
 /* Studio dark glassmorphism surfaces — refracts the fluid mist & 3D geometry cleanly */

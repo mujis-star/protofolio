@@ -15,6 +15,7 @@ const navLinks = [
 
 import { Menu, X, Download, Send, Volume2, VolumeX } from "lucide-react";
 import { soundManager } from "@/lib/sound";
+import { smoothScrollTo } from "@/components/smooth-scroll";
 
 export function Navigation() {
   const [scrolled, setScrolled] = useState(false);
@@ -37,7 +38,7 @@ export function Navigation() {
       setScrolled(window.scrollY > 50);
     };
 
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -77,10 +78,7 @@ export function Navigation() {
       window.location.href = `/#${targetId}`;
       return;
     }
-    const target = document.getElementById(targetId);
-    if (target) {
-      target.scrollIntoView({ behavior: "smooth" });
-    }
+    smoothScrollTo(targetId);
   };
 
   if (pathname === "/admin") return null;

@@ -184,12 +184,12 @@ export function PCTower({
         ))}
 
         {/* Bottom Steel Base Plate (with brushed silver-graphite rim) */}
-        <RoundedBox args={[W + 0.01, 0.026, D + 0.01]} radius={0.008} smoothness={3} position={[0, footH + 0.013, 0]} castShadow receiveShadow>
+        <RoundedBox args={[W + 0.01, 0.026, D + 0.01]} radius={0.008} smoothness={2} position={[0, footH + 0.013, 0]} castShadow receiveShadow>
           <meshStandardMaterial color="#141920" metalness={0.85} roughness={0.3} />
         </RoundedBox>
 
         {/* Top Roof Plate */}
-        <RoundedBox args={[W + 0.01, 0.026, D + 0.01]} radius={0.008} smoothness={3} position={[0, footH + H - 0.013, 0]} castShadow>
+        <RoundedBox args={[W + 0.01, 0.026, D + 0.01]} radius={0.008} smoothness={2} position={[0, footH + H - 0.013, 0]} castShadow>
           <meshStandardMaterial color="#141920" metalness={0.85} roughness={0.28} />
         </RoundedBox>
 

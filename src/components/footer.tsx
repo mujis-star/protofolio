@@ -1,14 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useContent } from "@/context/content-context";
-import { ArrowUpRight } from "lucide-react";
 
 export function Footer() {
   const data = useContent();
   return (
     <footer className="w-full border-t border-[#252830] bg-[#14161a]/90 backdrop-blur-md">
-      <div className="container mx-auto px-6 py-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-mono text-[#949AA8]">
+      <div className="container mx-auto px-6 pt-8 pb-24 sm:pb-28 flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-mono text-[#949AA8]">
         <div className="flex flex-wrap items-center gap-2 justify-center md:justify-start">
           <span className="font-bold text-[#F2F4F8]">{data.personal.name}</span>
           <span className="text-[#3a404d]">/</span>

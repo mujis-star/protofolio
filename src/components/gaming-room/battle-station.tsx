@@ -13,6 +13,7 @@ interface BattleStationProps {
   isRoomVisibleRef?: React.MutableRefObject<boolean>;
   activeSlideIndex?: number;
   slideProgress?: number;
+  slideProgressRef?: React.MutableRefObject<number>;
   onSelectSlide?: (idx: number) => void;
   onToggleMonitors: () => void;
   onInteract?: (label: string) => void;
@@ -24,6 +25,7 @@ export function BattleStation({
   isRoomVisibleRef,
   activeSlideIndex = 0,
   slideProgress = 0,
+  slideProgressRef,
   onSelectSlide,
   onToggleMonitors,
   onInteract,
@@ -47,9 +49,10 @@ export function BattleStation({
     // Skip GPU texture uploads while room is hidden in ORBIT/DESCENT
     if (isRoomVisibleRef && !isRoomVisibleRef.current) return;
     const t = state.clock.getElapsedTime();
-    mainScreen.update(t, palette.primary, monitorsOn, activeSlideIndex, slideProgress);
-    leftScreen.update(t, palette.primary, monitorsOn, activeSlideIndex, slideProgress);
-    rightScreen.update(t, palette.primary, monitorsOn, activeSlideIndex, slideProgress);
+    const prog = slideProgressRef ? slideProgressRef.current : slideProgress;
+    mainScreen.update(t, palette.primary, monitorsOn, activeSlideIndex, prog);
+    leftScreen.update(t, palette.primary, monitorsOn, activeSlideIndex, prog);
+    rightScreen.update(t, palette.primary, monitorsOn, activeSlideIndex, prog);
 
     const pulse = palette.neonIntensity * (0.75 + 0.25 * Math.sin(t * 5.5));
     if (speakerLeftRef.current) speakerLeftRef.current.emissiveIntensity = pulse;

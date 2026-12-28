@@ -229,6 +229,20 @@ export function CustomCursor() {
       fctx.fillRect(0, 0, 128, 128);
     }
 
+    // Pre-rendered emerald cursor wash sprite (avoids allocating a radial gradient every frame)
+    const washSprite = document.createElement("canvas");
+    washSprite.width = 256;
+    washSprite.height = 256;
+    const wctx = washSprite.getContext("2d");
+    if (wctx) {
+      const wg = wctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+      wg.addColorStop(0, "rgba(52, 211, 153, 0.14)");
+      wg.addColorStop(0.45, "rgba(16, 185, 129, 0.06)");
+      wg.addColorStop(1, "rgba(0, 0, 0, 0)");
+      wctx.fillStyle = wg;
+      wctx.fillRect(0, 0, 256, 256);
+    }
+
     const initFogParticles = () => {
       fogParticles = [];
       const count = Math.min(26, Math.floor((W * H) / 42000));
@@ -430,19 +444,12 @@ export function CustomCursor() {
         ctx.stroke();
       }
 
-      // 2. Dynamic Emerald Point Light Wash following cursor
+      // 2. Dynamic Emerald Point Light Wash following cursor (cached sprite)
       if (mouse.inside) {
         const r = 260;
-        const g = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, r);
-        g.addColorStop(0, "rgba(52, 211, 153, 0.14)");
-        g.addColorStop(0.45, "rgba(16, 185, 129, 0.06)");
-        g.addColorStop(1, "rgba(0, 0, 0, 0)");
         ctx.save();
         ctx.globalCompositeOperation = "screen";
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(mouse.x, mouse.y, r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.drawImage(washSprite, mouse.x - r, mouse.y - r, r * 2, r * 2);
         ctx.restore();
       }
 

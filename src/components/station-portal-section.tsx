@@ -3,12 +3,13 @@
 import { useEffect } from "react";
 import { motion } from "framer-motion";
 import { Bot, ChevronLeft, ChevronRight, Compass, Monitor, Orbit } from "lucide-react";
+import { smoothScrollTo } from "@/components/smooth-scroll";
 
 export function StationPortalSection() {
   useEffect(() => {
     if (typeof window !== "undefined" && window.location.hash === "#station") {
       const id = window.setTimeout(() => {
-        document.getElementById("station")?.scrollIntoView({ behavior: "smooth" });
+        smoothScrollTo("station");
       }, 350);
       return () => window.clearTimeout(id);
     }
@@ -107,7 +108,7 @@ export function StationPortalSection() {
             href="#top"
             onClick={(e) => {
               e.preventDefault();
-              window.scrollTo({ top: 0, behavior: "smooth" });
+              smoothScrollTo("top");
             }}
             data-cursor-label="RETURN TO ORBIT"
             data-cursor-meta="BACK TO EARTH & HERO"
