@@ -86,6 +86,7 @@ export function DesktopOS({
   ]);
   const [termInput, setTermInput] = useState("");
   const termEndRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
 
   // Browser state
   const [bookmarkIdx, setBookmarkIdx] = useState(0);
@@ -126,6 +127,36 @@ export function DesktopOS({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
+
+  // Prevent wheel scroll chaining from leaking out of the Desktop OS modal into the page behind
+  useEffect(() => {
+    if (!open) return;
+    const overlay = overlayRef.current;
+    if (!overlay) return;
+
+    const onWheel = (e: WheelEvent) => {
+      let node = e.target as HTMLElement | null;
+      while (node && node !== overlay) {
+        const style = window.getComputedStyle(node);
+        const canScrollY =
+          (style.overflowY === "auto" || style.overflowY === "scroll") &&
+          node.scrollHeight > node.clientHeight + 1;
+        if (canScrollY) {
+          const atTop = node.scrollTop <= 0;
+          const atBottom = node.scrollTop + node.clientHeight >= node.scrollHeight - 1;
+          if ((e.deltaY < 0 && !atTop) || (e.deltaY > 0 && !atBottom)) {
+            return; // allow inner pane scrolling cleanly
+          }
+          break;
+        }
+        node = node.parentElement;
+      }
+      e.preventDefault();
+    };
+
+    overlay.addEventListener("wheel", onWheel, { passive: false });
+    return () => overlay.removeEventListener("wheel", onWheel);
+  }, [open]);
 
   useEffect(() => {
     termEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -312,10 +343,11 @@ export function DesktopOS({
 
   return (
     <div
+      ref={overlayRef}
       data-lenis-prevent
       data-lenis-prevent-wheel
       data-lenis-prevent-touch
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-6 select-text"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-6 select-text overscroll-contain"
     >
       {/* Realistic Monitor Bezel Shell */}
       <div

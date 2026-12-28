@@ -670,11 +670,14 @@ export function AnimatedBackground() {
       window.dispatchEvent(new CustomEvent("lenis:lock", { detail: { locked: false } }));
       return;
     }
-    const prev = document.body.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     window.dispatchEvent(new CustomEvent("lenis:lock", { detail: { locked: true } }));
     return () => {
-      document.body.style.overflow = prev;
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
       window.dispatchEvent(new CustomEvent("lenis:lock", { detail: { locked: false } }));
     };
   }, [exploreMode, pcOsOpen]);
