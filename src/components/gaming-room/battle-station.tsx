@@ -10,6 +10,7 @@ import { Targetable3D } from "./targetable-3d";
 interface BattleStationProps {
   palette: ThemePalette;
   monitorsOn: boolean;
+  isRoomVisibleRef?: React.MutableRefObject<boolean>;
   activeSlideIndex?: number;
   slideProgress?: number;
   onSelectSlide?: (idx: number) => void;
@@ -20,6 +21,7 @@ interface BattleStationProps {
 export function BattleStation({
   palette,
   monitorsOn,
+  isRoomVisibleRef,
   activeSlideIndex = 0,
   slideProgress = 0,
   onSelectSlide,
@@ -29,9 +31,9 @@ export function BattleStation({
   const speakerLeftRef = useRef<THREE.MeshStandardMaterial>(null);
   const speakerRightRef = useRef<THREE.MeshStandardMaterial>(null);
 
-  const mainScreen = useMemo(() => createMonitorTexture("main", 1024, 420), []);
-  const leftScreen = useMemo(() => createMonitorTexture("left", 512, 340), []);
-  const rightScreen = useMemo(() => createMonitorTexture("right", 512, 340), []);
+  const mainScreen = useMemo(() => createMonitorTexture("main", 768, 315), []);
+  const leftScreen = useMemo(() => createMonitorTexture("left", 384, 256), []);
+  const rightScreen = useMemo(() => createMonitorTexture("right", 384, 256), []);
 
   useEffect(() => {
     return () => {
@@ -42,6 +44,8 @@ export function BattleStation({
   }, [mainScreen, leftScreen, rightScreen]);
 
   useFrame((state) => {
+    // Skip GPU texture uploads while room is hidden in ORBIT/DESCENT
+    if (isRoomVisibleRef && !isRoomVisibleRef.current) return;
     const t = state.clock.getElapsedTime();
     mainScreen.update(t, palette.primary, monitorsOn, activeSlideIndex, slideProgress);
     leftScreen.update(t, palette.primary, monitorsOn, activeSlideIndex, slideProgress);
@@ -158,6 +162,10 @@ export function BattleStation({
           } else {
             cycleSlide(1);
           }
+        }}
+        onDoubleClick={(e) => {
+          e.stopPropagation();
+          window.dispatchEvent(new CustomEvent("webgl:open-pc", { detail: { open: true } }));
         }}
       >
         <mesh castShadow>

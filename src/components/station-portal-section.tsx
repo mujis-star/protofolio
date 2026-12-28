@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Compass, Monitor, Orbit } from "lucide-react";
+import { Bot, ChevronLeft, ChevronRight, Compass, Monitor, Orbit } from "lucide-react";
 
 export function StationPortalSection() {
   useEffect(() => {
@@ -69,14 +69,28 @@ export function StationPortalSection() {
         >
           <button
             type="button"
-            onClick={() => openRoom("screen-focus")}
-            data-cursor-label="LOCK ON MONITOR"
-            data-cursor-meta="FULL SCREEN FOCUS · SWITCH PROJECTS"
-            data-cursor-status="SCREEN"
+            onClick={() => window.dispatchEvent(new CustomEvent("webgl:open-pc", { detail: { open: true } }))}
+            data-cursor-label="USE COMPUTER"
+            data-cursor-meta="MUJEEB OS · TERMINAL · BROWSER · APPS"
+            data-cursor-status="OS LIVE"
             className="inline-flex h-10 items-center gap-2 rounded-full bg-[#B7E34B] px-4 text-xs font-bold text-[#101114] transition-all hover:bg-[#c5ec63] cursor-pointer"
           >
             <Monitor className="w-3.5 h-3.5" />
-            <span>Interact w/ Screen</span>
+            <span>Use Computer</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              window.dispatchEvent(new CustomEvent("deskbot:chat", { detail: { open: true } }));
+              window.dispatchEvent(new CustomEvent("deskbot:action", { detail: { action: "wave" } }));
+            }}
+            data-cursor-label="ASK DESK BOT"
+            data-cursor-meta="AI CHAT · DANCE · BACKFLIP · HANDSTAND"
+            data-cursor-status="AI LIVE"
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#B7E34B]/45 bg-[#B7E34B]/12 backdrop-blur-md px-4 text-xs font-mono font-semibold text-[#B7E34B] hover:bg-[#B7E34B]/22 transition-all cursor-pointer"
+          >
+            <Bot className="w-3.5 h-3.5" />
+            <span>Ask Bot</span>
           </button>
           <button
             type="button"

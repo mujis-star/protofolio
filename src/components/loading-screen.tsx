@@ -11,7 +11,8 @@ const BOOT_LINES = [
 ];
 
 export function LoadingScreen({ onComplete }: { onComplete: () => void }) {
-  const [isVisible, setIsVisible] = useState(true);
+  // Start hidden during SSR/hydration so returning visitors never see a broken 1-frame flash
+  const [isVisible, setIsVisible] = useState(false);
   const [visibleLines, setVisibleLines] = useState(1);
   const [progress, setProgress] = useState(2);
 
@@ -20,12 +21,16 @@ export function LoadingScreen({ onComplete }: { onComplete: () => void }) {
   const finishedRef = useRef(false);
 
   useEffect(() => {
+    let activeTimer: ReturnType<typeof setTimeout> | null = null;
+    let progressTimer: ReturnType<typeof setInterval> | null = null;
+    let cancelled = false;
+
     const finish = (markVisited = true) => {
       if (finishedRef.current) return;
       finishedRef.current = true;
       if (markVisited) {
         try {
-          localStorage.setItem("hasVisited", "true");
+          sessionStorage.setItem("bootShown", "true");
         } catch {
           // ignore storage restrictions
         }
@@ -35,41 +40,62 @@ export function LoadingScreen({ onComplete }: { onComplete: () => void }) {
     };
 
     try {
-      if (localStorage.getItem("hasVisited") === "true") {
+      // Show once per browser tab/session cleanly (no broken flash on route switches/reloads inside session)
+      if (sessionStorage.getItem("bootShown") === "true") {
         finish(false);
         return;
       }
     } catch {
-      // proceed with boot sequence if storage unavailable
+      // proceed if storage is blocked
     }
+
+    setIsVisible(true);
+    setVisibleLines(1);
+    setProgress(3);
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") finish(true);
     };
     window.addEventListener("keydown", onKeyDown);
 
-    // Deterministic timer-driven boot steps so lines & bar never stall blank
-    const lineTimers = [
-      setTimeout(() => setVisibleLines(2), 380),
-      setTimeout(() => setVisibleLines(3), 780),
-      setTimeout(() => setVisibleLines(4), 1180),
+    // Chained step-by-step progression so a WebGL compile hiccup never skips lines all at once
+    const steps: Array<{ lines: number; targetBar: number; delayMs: number }> = [
+      { lines: 2, targetBar: 8, delayMs: 420 },
+      { lines: 3, targetBar: 14, delayMs: 460 },
+      { lines: 4, targetBar: 20, delayMs: 460 },
     ];
 
-    const start = performance.now();
-    const durationMs = 1550;
-    const progressTimer = setInterval(() => {
-      const ratio = Math.min(1, (performance.now() - start) / durationMs);
-      setProgress(Math.max(2, Math.round(ratio * 20)));
-      if (ratio >= 1) clearInterval(progressTimer);
-    }, 55);
+    let stepIndex = 0;
+    const runNextStep = () => {
+      if (cancelled || finishedRef.current) return;
+      if (stepIndex >= steps.length) {
+        activeTimer = setTimeout(() => {
+          if (!cancelled) finish(true);
+        }, 420);
+        return;
+      }
+      const step = steps[stepIndex++];
+      activeTimer = setTimeout(() => {
+        if (cancelled || finishedRef.current) return;
+        setVisibleLines(step.lines);
+        setProgress(step.targetBar);
+        runNextStep();
+      }, step.delayMs);
+    };
 
-    const exitTimer = setTimeout(() => finish(true), 1750);
+    // Smooth micro-tick in between steps so the segmented bar glides steadily
+    progressTimer = setInterval(() => {
+      if (cancelled || finishedRef.current) return;
+      setProgress((prev) => (prev < 19 ? prev + 1 : prev));
+    }, 115);
+
+    runNextStep();
 
     return () => {
+      cancelled = true;
       window.removeEventListener("keydown", onKeyDown);
-      lineTimers.forEach(clearTimeout);
-      clearInterval(progressTimer);
-      clearTimeout(exitTimer);
+      if (activeTimer) clearTimeout(activeTimer);
+      if (progressTimer) clearInterval(progressTimer);
     };
   }, []);
 
@@ -77,7 +103,7 @@ export function LoadingScreen({ onComplete }: { onComplete: () => void }) {
     if (finishedRef.current) return;
     finishedRef.current = true;
     try {
-      localStorage.setItem("hasVisited", "true");
+      sessionStorage.setItem("bootShown", "true");
     } catch {
       // ignore storage restrictions
     }
@@ -91,7 +117,7 @@ export function LoadingScreen({ onComplete }: { onComplete: () => void }) {
         <motion.div
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.45, ease: "easeOut" } }}
-          className="fixed inset-0 z-[1000] grid place-items-center bg-[#101114] font-mono p-6"
+          className="fixed inset-0 z-[1000] flex items-center justify-center bg-[#101114] font-mono p-6"
         >
           {/* Subtle Grid Background */}
           <div className="absolute inset-0 bg-[linear-gradient(rgba(183,227,75,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(183,227,75,0.025)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
@@ -132,7 +158,7 @@ export function LoadingScreen({ onComplete }: { onComplete: () => void }) {
                 <div className="w-2 h-2 rounded-full bg-[#35C982]" />
                 <span className="text-[10px] text-[#949AA8] ml-2">sys_boot.sh</span>
               </div>
-              <div className="text-xs space-y-1.5 min-h-[82px]">
+              <div className="text-xs space-y-1.5 min-h-[88px]">
                 {BOOT_LINES.slice(0, visibleLines).map((line) => (
                   <div
                     key={line.text}

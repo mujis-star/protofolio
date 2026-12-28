@@ -155,7 +155,7 @@ export function createMonitorTexture(
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
 
-  // Throttle heavy canvas redraws gently (~20 fps) for silky WebGL performance
+  // Gentle redraw throttle (~4 fps) — keeps progress/equalizer smooth with 3x fewer GPU uploads
   let lastDraw = -1;
   let lastSlide = -1;
   let lastPower = true;
@@ -170,7 +170,7 @@ export function createMonitorTexture(
   ) => {
     const force =
       slideIndex !== lastSlide || powerOn !== lastPower || primaryHex !== lastHex;
-    if (!force && time - lastDraw < 0.08) return;
+    if (!force && time - lastDraw < 0.28) return;
     lastDraw = time;
     lastSlide = slideIndex;
     lastPower = powerOn;

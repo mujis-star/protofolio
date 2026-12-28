@@ -7,17 +7,21 @@ import { OrbitControls, Stars } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import {
+  Bot,
   Camera,
   ExternalLink,
   Fan,
   Lightbulb,
   Monitor,
   Orbit,
+  Send,
   Sparkles,
   X,
 } from "lucide-react";
 import { EarthGlobe, EARTH_RADIUS } from "@/components/webgl/earth-globe";
 import { MONITOR_SLIDES } from "@/components/gaming-room/screen-textures";
+import { DesktopOS } from "@/components/gaming-room/desktop-os";
+import type { DeskBotAction } from "@/components/gaming-room/mini-pet-robot";
 import { RoomArchitecture } from "@/components/gaming-room/room-architecture";
 import { BattleStation } from "@/components/gaming-room/battle-station";
 import { PCTower } from "@/components/gaming-room/pc-tower";
@@ -151,6 +155,7 @@ function UnifiedScene({
   const scrollProgressRef = useRef(0);
   const smoothProgressRef = useRef(0);
   const earthVisRef = useRef(1);
+  const isRoomVisibleRef = useRef(false);
   const lastReportedPhase = useRef<JourneyPhase>("ORBIT");
   const lastReportTime = useRef(0);
 
@@ -257,8 +262,10 @@ function UnifiedScene({
     }
 
     // Show/hide real Battle Station room and drive lighting intensity with roomMix
+    const roomVis = roomMix > 0.01;
+    isRoomVisibleRef.current = roomVis;
     if (roomGroupRef.current) {
-      roomGroupRef.current.visible = roomMix > 0.01;
+      roomGroupRef.current.visible = roomVis;
       // Subtle rise-into-place feel when emerging through the roof
       const dropY = (1 - roomMix) * -0.9;
       roomGroupRef.current.position.y = dropY;
@@ -376,11 +383,11 @@ function UnifiedScene({
         <Stars
           radius={90}
           depth={45}
-          count={1400}
+          count={700}
           factor={2.4}
           saturation={0}
           fade
-          speed={0.55}
+          speed={0.45}
         />
       )}
 
@@ -411,9 +418,6 @@ function UnifiedScene({
           penumbra={0.8}
           intensity={0}
           color={roomLightsOn ? "#d1fae5" : palette.secondary}
-          castShadow
-          shadow-mapSize={[1024, 1024]}
-          shadow-bias={-0.0005}
         />
         <pointLight
           ref={roomDeskLightRef}
@@ -441,6 +445,7 @@ function UnifiedScene({
         <BattleStation
           palette={palette}
           monitorsOn={monitorsOn}
+          isRoomVisibleRef={isRoomVisibleRef}
           activeSlideIndex={activeSlideIndex}
           slideProgress={slideProgress}
           onSelectSlide={onSelectSlide}
@@ -488,6 +493,7 @@ export function AnimatedBackground() {
 
   const [mounted, setMounted] = useState(false);
   const [exploreMode, setExploreMode] = useState(false);
+  const [pcOsOpen, setPcOsOpen] = useState(false);
   const [lightingMode, setLightingMode] = useState<LightingMode>("emerald");
   const [presetId, setPresetId] = useState<CameraPresetId>("overview");
   const [monitorsOn, setMonitorsOn] = useState(true);
@@ -499,6 +505,123 @@ export function AnimatedBackground() {
   const [statusToast, setStatusToast] = useState<string | null>(null);
   const [phase, setPhase] = useState<JourneyPhase>("ORBIT");
   const [progress, setProgress] = useState(0);
+
+  // Desk Bot AI Assistant state
+  const [botChatOpen, setBotChatOpen] = useState(false);
+  const [botMessages, setBotMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([
+    {
+      role: "assistant",
+      content: "Hey! I live right on the desk. Ask me about Mujeeb's projects, or tell me to dance, backflip, or handstand!",
+    },
+  ]);
+  const [botInput, setBotInput] = useState("");
+  const [botThinking, setBotThinking] = useState(false);
+  const [botMode, setBotMode] = useState<string>("AI LIVE");
+  const botScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onBotChat = (e: Event) => {
+      const open = (e as CustomEvent<{ open?: boolean }>).detail?.open;
+      setBotChatOpen(open === undefined ? true : Boolean(open));
+    };
+    window.addEventListener("deskbot:chat", onBotChat);
+    return () => window.removeEventListener("deskbot:chat", onBotChat);
+  }, []);
+
+  useEffect(() => {
+    if (botScrollRef.current) {
+      botScrollRef.current.scrollTo({
+        top: botScrollRef.current.scrollHeight,
+        behavior: "smooth",
+      });
+    }
+  }, [botMessages, botChatOpen]);
+
+  const dispatchBotAction = useCallback((action: DeskBotAction, toast?: string) => {
+    // If user is high up on the page (outside the Battle Station), glide smoothly down to watch the desk bot!
+    if (action !== "wave" && !exploreMode && progress < 0.6) {
+      document.getElementById("station")?.scrollIntoView({ behavior: "smooth" });
+      window.setTimeout(() => {
+        window.dispatchEvent(new CustomEvent("deskbot:action", { detail: { action } }));
+      }, 650);
+    } else {
+      window.dispatchEvent(new CustomEvent("deskbot:action", { detail: { action } }));
+    }
+    if (toast) {
+      setStatusToast(toast);
+      setTimeout(() => {
+        setStatusToast((prev) => (prev === toast ? null : prev));
+      }, 2200);
+    }
+  }, [exploreMode, progress]);
+
+  const sendBotMessage = useCallback(
+    async (rawText: string) => {
+      const text = rawText.trim();
+      if (!text || botThinking) return;
+      setBotInput("");
+      const nextHistory = [...botMessages, { role: "user" as const, content: text }];
+      setBotMessages(nextHistory);
+
+      const lower = text.toLowerCase();
+      if (lower.includes("backflip") || lower.includes("flip") || lower.includes("acrobat")) {
+        dispatchBotAction("backflip", "Mini-Bot — Aerial Backflip!");
+        setBotMessages((prev) => [...prev, { role: "assistant", content: "Watch this! *executing aerial backflip on the desk*" }]);
+        return;
+      }
+      if (lower.includes("handstand")) {
+        dispatchBotAction("handstand", "Mini-Bot — Handstand!");
+        setBotMessages((prev) => [...prev, { role: "assistant", content: "Engaging gyros... *holding inverted handstand*" }]);
+        return;
+      }
+      if (lower.includes("dance") || lower.includes("kemusan") || lower.includes("subject three")) {
+        dispatchBotAction("dance", "Mini-Bot — Subject Three Dance!");
+        setBotMessages((prev) => [...prev, { role: "assistant", content: "Say less! *hitting the Subject Three right on the desk*" }]);
+        return;
+      }
+      if (lower.includes("spin")) {
+        dispatchBotAction("spin", "Mini-Bot — 360° Spin!");
+        setBotMessages((prev) => [...prev, { role: "assistant", content: "*spinning 360° on the desk*" }]);
+        return;
+      }
+      if (lower.includes("wave") || lower === "hi" || lower === "hello") {
+        dispatchBotAction("wave", "Mini-Bot — Hey!");
+      }
+
+      setBotThinking(true);
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: text,
+            history: botMessages.slice(-6),
+          }),
+        });
+        const data = await res.json();
+        setBotMode(data.mode === "openai" || data.mode === "gemini" ? "AI LIVE" : "SMART");
+        if (data.navigateTo) {
+          document.getElementById(data.navigateTo)?.scrollIntoView({ behavior: "smooth" });
+        }
+        if (data.action) {
+          dispatchBotAction(data.action as DeskBotAction);
+        }
+        setBotMessages((prev) => [
+          ...prev,
+          { role: "assistant", content: data.reply || "Ask me about Mujeeb's projects or tell me to dance!" },
+        ]);
+      } catch {
+        setBotMode("SMART");
+        setBotMessages((prev) => [
+          ...prev,
+          { role: "assistant", content: "Connection hiccup — try asking about Synapse, Telemetry 2.0, or say 'dance'!" },
+        ]);
+      } finally {
+        setBotThinking(false);
+      }
+    },
+    [botMessages, botThinking, dispatchBotAction]
+  );
 
   useEffect(() => {
     setMounted(true);
@@ -521,17 +644,23 @@ export function AnimatedBackground() {
         setExploreOpen(false);
       }
     };
+    const onOpenPc = (e: Event) => {
+      const open = (e as CustomEvent<{ open?: boolean }>).detail?.open;
+      setPcOsOpen(open === undefined ? true : Boolean(open));
+    };
     window.addEventListener("webgl:explore-room", onExplore);
+    window.addEventListener("webgl:open-pc", onOpenPc);
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("webgl:explore-room", onExplore);
+      window.removeEventListener("webgl:open-pc", onOpenPc);
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [setExploreOpen]);
 
-  // Lock body scroll only while exploring the interactive room, and clear 3D target HUD on exit
+  // Lock body scroll while exploring the room OR using the full Desktop OS
   useEffect(() => {
-    if (!exploreMode) {
+    if (!exploreMode && !pcOsOpen) {
       window.dispatchEvent(new CustomEvent("cursor:3d-target", { detail: null }));
       return;
     }
@@ -540,7 +669,7 @@ export function AnimatedBackground() {
     return () => {
       document.body.style.overflow = prev;
     };
-  }, [exploreMode]);
+  }, [exploreMode, pcOsOpen]);
 
   const triggerToast = useCallback((msg: string) => {
     setStatusToast(msg);
@@ -633,11 +762,11 @@ export function AnimatedBackground() {
         }}
       >
         <Canvas
-          shadows
           camera={{ position: [-0.4, 0.65, 11.4], fov: 48, near: 0.1, far: 140 }}
-          dpr={[1, 2]}
+          dpr={[1, 1.5]}
           gl={{
             antialias: true,
+            powerPreference: "high-performance",
             toneMapping: THREE.ACESFilmicToneMapping,
             toneMappingExposure: 1.08,
           }}
@@ -758,8 +887,15 @@ export function AnimatedBackground() {
           <div className="pointer-events-auto absolute bottom-5 left-1/2 -translate-x-1/2 w-[95%] max-w-4xl flex flex-col gap-2">
             {/* Monitor Portfolio Deck Switcher */}
             <div className="flex flex-wrap items-center justify-center gap-1.5 px-3 py-2 rounded-2xl bg-black/75 backdrop-blur-md border border-[#B7E34B]/25">
-              <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#B7E34B] mr-1">
+              <button
+                type="button"
+                onClick={() => setPcOsOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-mono font-bold bg-[#B7E34B] text-[#101114] hover:bg-[#c5ec63] transition-all cursor-pointer mr-1"
+              >
                 <Monitor className="w-3.5 h-3.5" />
+                <span>Use Computer</span>
+              </button>
+              <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#B7E34B] mr-1">
                 SCREEN:
               </span>
               {MONITOR_SLIDES.map((s, idx) => {
@@ -893,9 +1029,175 @@ export function AnimatedBackground() {
                   <Orbit className="w-3.5 h-3.5" />
                   <span>Orbit</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setBotChatOpen((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono border transition-all cursor-pointer ${
+                    botChatOpen
+                      ? "bg-[#B7E34B] border-[#B7E34B] text-[#101114] font-bold"
+                      : "bg-[#B7E34B]/15 border-[#B7E34B]/50 text-[#B7E34B] hover:bg-[#B7E34B]/25"
+                  }`}
+                >
+                  <Bot className="w-3.5 h-3.5" />
+                  <span>Ask Bot</span>
+                </button>
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Real Working Interactive Desktop OS (zero-lag HTML/React computer experience!) */}
+      <DesktopOS
+        open={pcOsOpen}
+        lightingMode={lightingMode}
+        onChangeLighting={(mode) => {
+          setLightingMode(mode);
+          triggerToast(`Theme: ${LIGHTING_PALETTES[mode].name}`);
+        }}
+        onBotAction={(action, toast) => {
+          window.dispatchEvent(new CustomEvent("deskbot:action", { detail: { action } }));
+          if (toast) triggerToast(toast);
+        }}
+        onClose={() => setPcOsOpen(false)}
+      />
+
+      {/* Persistent Zero-Lag Floating "Ask Bot" Button — visible everywhere on the site! */}
+      {isHome && !exploreMode && !botChatOpen && (
+        <button
+          type="button"
+          onClick={() => {
+            setBotChatOpen(true);
+            window.dispatchEvent(new CustomEvent("deskbot:action", { detail: { action: "wave" } }));
+          }}
+          data-cursor-label="ASK LAB-BOT"
+          data-cursor-meta="AI CHAT · DANCE · BACKFLIP · HANDSTAND"
+          data-cursor-status={botMode}
+          className="fixed bottom-5 right-5 z-[60] flex items-center gap-2.5 rounded-full bg-[#101318]/90 backdrop-blur-xl border border-[#B7E34B]/45 px-4 py-2.5 text-xs font-mono font-bold text-[#F2F4F8] shadow-[0_10px_30px_rgba(0,0,0,0.5)] hover:border-[#B7E34B] hover:text-[#B7E34B] transition-all cursor-pointer"
+          aria-label="Open Desk Lab-Bot AI chat"
+        >
+          <span className="relative flex h-2.5 w-2.5">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#B7E34B] opacity-70" />
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#B7E34B]" />
+          </span>
+          <Bot className="w-4 h-4 text-[#B7E34B]" />
+          <span>Ask Bot</span>
+        </button>
+      )}
+
+      {/* Sleek Frosted Desk-Bot AI Chat Popover (connected to live /api/chat & desk animations) */}
+      {botChatOpen && (
+        <div
+          data-lenis-prevent
+          data-lenis-prevent-wheel
+          data-lenis-prevent-touch
+          className="fixed bottom-24 right-4 sm:right-6 z-[60] w-[calc(100vw-2rem)] max-w-[330px] rounded-2xl bg-[#0d1115]/88 backdrop-blur-2xl border border-[#B7E34B]/30 shadow-[0_18px_48px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col"
+        >
+          <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-white/[0.08] bg-[#14181e]/70">
+            <div className="flex items-center gap-2">
+              <Bot className="w-4 h-4 text-[#B7E34B]" />
+              <span className="text-xs font-mono font-bold text-[#F2F4F8] tracking-wider uppercase">
+                Desk Lab-Bot
+              </span>
+              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#35C982]/15 text-[#35C982] border border-[#35C982]/35">
+                {botMode}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {!exploreMode && progress < 0.6 && (
+                <button
+                  type="button"
+                  onClick={() => document.getElementById("station")?.scrollIntoView({ behavior: "smooth" })}
+                  className="px-2 py-0.5 rounded-md text-[9px] font-mono border border-[#35C982]/40 text-[#35C982] hover:bg-[#35C982]/15 transition-colors cursor-pointer"
+                >
+                  View Bot
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setBotChatOpen(false)}
+                aria-label="Close bot chat"
+                className="p-1 rounded-md text-[#949AA8] hover:text-[#F2F4F8] hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div
+            ref={botScrollRef}
+            onWheel={(e) => e.stopPropagation()}
+            className="p-3 space-y-2 max-h-[210px] overflow-y-auto overscroll-contain bot-chat-scroll"
+          >
+            {botMessages.map((m, i) => (
+              <div
+                key={i}
+                className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
+              >
+                <div
+                  className={`max-w-[86%] px-3 py-2 rounded-xl text-xs leading-relaxed ${
+                    m.role === "user"
+                      ? "bg-[#B7E34B]/20 border border-[#B7E34B]/40 text-[#f7fee7]"
+                      : "bg-[#171b22]/90 border border-white/[0.08] text-[#e2e8f0]"
+                  }`}
+                >
+                  {m.content}
+                </div>
+              </div>
+            ))}
+            {botThinking && (
+              <div className="text-[11px] font-mono text-[#35C982] px-2 animate-pulse">
+                thinking…
+              </div>
+            )}
+          </div>
+
+          {/* Quick AI & Acrobatics Pills */}
+          <div className="px-3 pb-2 flex flex-wrap gap-1.5">
+            {(
+              [
+                { label: "Backflip", prompt: "backflip" },
+                { label: "Handstand", prompt: "handstand" },
+                { label: "Dance", prompt: "dance" },
+                { label: "Spin", prompt: "spin" },
+                { label: "Wave", prompt: "wave" },
+                { label: "Synapse", prompt: "Tell me about Synapse" },
+              ] as const
+            ).map((pill) => (
+              <button
+                key={pill.label}
+                type="button"
+                onClick={() => sendBotMessage(pill.prompt)}
+                className="px-2.5 py-1 rounded-full text-[10px] font-mono border border-white/[0.12] bg-white/[0.04] text-[#cbd0dc] hover:border-[#B7E34B]/60 hover:text-[#B7E34B] transition-colors cursor-pointer"
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendBotMessage(botInput);
+            }}
+            className="flex items-center gap-2 p-2.5 border-t border-white/[0.08] bg-[#101318]/90"
+          >
+            <input
+              type="text"
+              value={botInput}
+              onChange={(e) => setBotInput(e.target.value)}
+              placeholder="Ask AI or say 'dance'..."
+              className="flex-1 bg-transparent text-xs text-[#F2F4F8] placeholder:text-[#6f7685] outline-none px-1.5 font-sans"
+            />
+            <button
+              type="submit"
+              disabled={botThinking}
+              aria-label="Send message"
+              className="w-7 h-7 rounded-full bg-[#B7E34B] text-[#101114] flex items-center justify-center hover:bg-[#c5ec63] disabled:opacity-60 transition-colors cursor-pointer"
+            >
+              <Send className="w-3.5 h-3.5" />
+            </button>
+          </form>
         </div>
       )}
     </>

@@ -311,15 +311,6 @@ export function RoomArchitecture({
                 opacity={roomLightsOn ? 0.35 : 0.18}
               />
             </mesh>
-            {idx % 2 === 0 && (
-              <pointLight
-                position={[0, -0.05, 0.35]}
-                color={palette.primary}
-                intensity={roomLightsOn ? 1.5 : 0.7}
-                distance={3.6}
-                decay={2}
-              />
-            )}
           </group>
         ))}
       </group>
@@ -352,7 +343,7 @@ export function RoomArchitecture({
               <meshStandardMaterial color="#111519" roughness={0.35} metalness={0.85} />
             </mesh>
             <mesh position={[0, 0, 0.075]}>
-              <sphereGeometry args={[0.068, 18, 18]} />
+              <sphereGeometry args={[0.068, 16, 16]} />
               <meshStandardMaterial
                 color={palette.accent}
                 emissive={palette.accent}
@@ -360,13 +351,6 @@ export function RoomArchitecture({
                 toneMapped={false}
               />
             </mesh>
-            <pointLight
-              position={[0, 0, 0.35]}
-              color={palette.primary}
-              intensity={roomLightsOn ? 1.1 : 0.5}
-              distance={3.2}
-              decay={2}
-            />
           </group>
         ))}
       </group>

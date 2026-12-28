@@ -215,9 +215,23 @@ export function CustomCursor() {
     let rafId = 0;
     let frameCount = 0;
 
+    // Pre-rendered offscreen fog sprite (50x faster than 100+ createRadialGradient calls/frame)
+    const fogSprite = document.createElement("canvas");
+    fogSprite.width = 128;
+    fogSprite.height = 128;
+    const fctx = fogSprite.getContext("2d");
+    if (fctx) {
+      const fg = fctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      fg.addColorStop(0, "rgba(16, 180, 125, 1)");
+      fg.addColorStop(0.55, "rgba(8, 92, 68, 0.45)");
+      fg.addColorStop(1, "rgba(3, 12, 9, 0)");
+      fctx.fillStyle = fg;
+      fctx.fillRect(0, 0, 128, 128);
+    }
+
     const initFogParticles = () => {
       fogParticles = [];
-      const count = Math.min(110, Math.floor((W * H) / 11000));
+      const count = Math.min(26, Math.floor((W * H) / 42000));
       for (let i = 0; i < count; i++) {
         const homeX = Math.random() * W;
         const homeY = H * (0.15 + Math.pow(Math.random(), 0.78) * 0.85);
@@ -228,8 +242,8 @@ export function CustomCursor() {
           homeY,
           vx: (Math.random() - 0.5) * 0.25,
           vy: (Math.random() - 0.5) * 0.12,
-          r: 65 + Math.random() * 130,
-          alpha: 0.028 + Math.random() * 0.048,
+          r: 70 + Math.random() * 110,
+          alpha: 0.024 + Math.random() * 0.036,
           phase: Math.random() * Math.PI * 2,
           hueShift: Math.random() * 18 - 9,
         });
@@ -239,7 +253,7 @@ export function CustomCursor() {
     const resize = () => {
       W = window.innerWidth;
       H = window.innerHeight;
-      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      DPR = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.floor(W * DPR);
       canvas.height = Math.floor(H * DPR);
       canvas.style.width = `${W}px`;
@@ -321,10 +335,14 @@ export function CustomCursor() {
       mouse.pressed = false;
     };
 
+    let scrollHitPending = false;
     const handleScroll = () => {
-      if (mouse.inside) {
-        updateHoveredTarget(mouse.x, mouse.y);
-      }
+      if (!mouse.inside || scrollHitPending) return;
+      scrollHitPending = true;
+      requestAnimationFrame(() => {
+        scrollHitPending = false;
+        if (mouse.inside) updateHoveredTarget(mouse.x, mouse.y);
+      });
     };
 
     const handle3DTarget = (e: Event) => {
@@ -358,7 +376,7 @@ export function CustomCursor() {
         spawnRipple(mouse.x, mouse.y, mouse.speed);
       }
 
-      // 1. Fluid Fog Dissipation & Ripples
+      // 1. Cached-Sprite Fluid Fog Dissipation & Ripples
       for (let i = 0; i < fogParticles.length; i++) {
         const p = fogParticles[i];
         p.vx += Math.sin(time * 0.35 + p.phase) * 0.006;
@@ -379,7 +397,6 @@ export function CustomCursor() {
           p.vx += nx * push * 0.35 + mouse.vx * force * 0.12;
           p.vy += ny * push * 0.35 + mouse.vy * force * 0.12;
 
-          // Subtle tangential swirl
           p.vx += -ny * force * 0.14;
           p.vy += nx * force * 0.14;
         }
@@ -391,19 +408,11 @@ export function CustomCursor() {
         p.x += p.vx;
         p.y += p.vy;
 
-        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
-        const speedBoost = Math.min(0.05, Math.hypot(p.vx, p.vy) * 0.014);
-        const a = p.alpha + speedBoost;
-        const g = Math.floor(175 + p.hueShift);
-        grad.addColorStop(0, `rgba(16, ${g}, 122, ${a})`);
-        grad.addColorStop(0.55, `rgba(8, 92, 68, ${a * 0.45})`);
-        grad.addColorStop(1, "rgba(3, 12, 9, 0)");
-
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
+        const speedBoost = Math.min(0.04, Math.hypot(p.vx, p.vy) * 0.012);
+        ctx.globalAlpha = p.alpha + speedBoost;
+        ctx.drawImage(fogSprite, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
       }
+      ctx.globalAlpha = 1;
 
       // Draw fluid ripples
       for (let i = ripples.length - 1; i >= 0; i--) {
