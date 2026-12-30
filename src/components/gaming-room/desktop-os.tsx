@@ -334,7 +334,7 @@ export function DesktopOS({
     projects: { title: "Projects Explorer", icon: <FolderOpen className="w-4 h-4" /> },
     terminal: { title: "mujeeb@station: ~", icon: <Terminal className="w-4 h-4" /> },
     browser: { title: "DIGIHUB Browser", icon: <Globe className="w-4 h-4" /> },
-    ai: { title: "Lab-Bot AI Console", icon: <Bot className="w-4 h-4" /> },
+    ai: { title: "Mujeeb AI Console", icon: <Bot className="w-4 h-4" /> },
     notes: { title: "About.txt — Notes", icon: <FileText className="w-4 h-4" /> },
     calc: { title: "Calculator", icon: <Calculator className="w-4 h-4" /> },
     contact: { title: "Contact & Links", icon: <Mail className="w-4 h-4" /> },
@@ -606,7 +606,7 @@ export function DesktopOS({
                 {activeApp === "ai" && (
                   <div className="flex flex-col h-full gap-3">
                     <div className="flex items-center justify-between text-[11px] font-mono">
-                      <span className="text-[#949AA8]">Live API Assistant — Controls Desk Bot Too</span>
+                      <span className="text-[#949AA8]">Live API Assistant — Controls 3D Bot Too</span>
                       <span className="px-2 py-0.5 rounded bg-[#35C982]/15 text-[#35C982] border border-[#35C982]/35">
                         {aiMode}
                       </span>

@@ -193,6 +193,34 @@ export function PCTower({
           <meshStandardMaterial color="#141920" metalness={0.85} roughness={0.28} />
         </RoundedBox>
 
+        {/* Dedicated Hoverboard Charging Pad on PC Tower Rooftop (top surface y = footH + H + 0.004 = 0.550) */}
+        <group position={[0, footH + H + 0.002, 0]}>
+          <RoundedBox args={[0.24, 0.004, 0.36]} radius={0.002} smoothness={1}>
+            <meshStandardMaterial color="#0b1015" roughness={0.45} metalness={0.65} />
+          </RoundedBox>
+          {/* Thin cyan-emerald perimeter dock indicator */}
+          <mesh position={[0, 0.0024, 0.172]}>
+            <boxGeometry args={[0.21, 0.001, 0.005]} />
+            <meshBasicMaterial color="#2dd4bf" toneMapped={false} />
+          </mesh>
+          <mesh position={[0, 0.0024, -0.172]}>
+            <boxGeometry args={[0.21, 0.001, 0.005]} />
+            <meshBasicMaterial color="#2dd4bf" toneMapped={false} />
+          </mesh>
+          <mesh position={[0.106, 0.0024, 0]}>
+            <boxGeometry args={[0.005, 0.001, 0.34]} />
+            <meshBasicMaterial color="#2dd4bf" toneMapped={false} />
+          </mesh>
+          <mesh position={[-0.106, 0.0024, 0]}>
+            <boxGeometry args={[0.005, 0.001, 0.34]} />
+            <meshBasicMaterial color="#2dd4bf" toneMapped={false} />
+          </mesh>
+          <mesh position={[0, 0.0026, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.056, 0.064, 28]} />
+            <meshBasicMaterial color="#B7E34B" transparent opacity={0.45} toneMapped={false} />
+          </mesh>
+        </group>
+
         {/* Solid Right Dual-Chamber Panel (cable/PSU chamber) */}
         <mesh position={[W * 0.5 - 0.008, bodyY, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.018, H - 0.04, D - 0.01]} />

@@ -13,7 +13,7 @@ const navLinks = [
   { name: "Contact", href: "#contact" },
 ];
 
-import { Menu, X, Download, Send, Volume2, VolumeX } from "lucide-react";
+import { Menu, X, Download, Send, Volume2, VolumeX, Zap } from "lucide-react";
 import { soundManager } from "@/lib/sound";
 import { smoothScrollTo } from "@/components/smooth-scroll";
 
@@ -22,11 +22,33 @@ export function Navigation() {
   const [activeSection, setActiveSection] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
+  const [fxMode, setFxMode] = useState<"full" | "lite">("full");
   const pathname = usePathname();
 
   useEffect(() => {
     setSoundEnabled(soundManager.getStatus());
+    try {
+      const saved = localStorage.getItem("fxMode");
+      const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const initial: "full" | "lite" = saved === "lite" || (!saved && prefersReduced) ? "lite" : "full";
+      setFxMode(initial);
+      document.documentElement.dataset.fx = initial;
+    } catch {
+      // ignore storage restrictions
+    }
   }, []);
+
+  const toggleFxMode = () => {
+    const next: "full" | "lite" = fxMode === "full" ? "lite" : "full";
+    setFxMode(next);
+    document.documentElement.dataset.fx = next;
+    try {
+      localStorage.setItem("fxMode", next);
+    } catch {
+      // ignore storage restrictions
+    }
+    window.dispatchEvent(new CustomEvent("portfolio:fx-mode", { detail: { mode: next } }));
+  };
 
   const toggleSound = () => {
     const newState = soundManager.toggle();
@@ -128,7 +150,21 @@ export function Navigation() {
           </nav>
 
           {/* Desktop CTAs */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden md:flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={toggleFxMode}
+              aria-label={fxMode === "full" ? "Switch to Lite visual effects" : "Switch to Full visual effects"}
+              title={fxMode === "full" ? "Full Effects Active (Click for Lite / Battery Saver)" : "Lite Mode Active (Click for Full Effects)"}
+              className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-mono font-medium transition-colors border cursor-pointer ${
+                fxMode === "lite"
+                  ? "bg-[#B7E34B]/12 border-[#B7E34B]/45 text-[#B7E34B]"
+                  : "bg-[#191B20] border-[#252830] text-[#949AA8] hover:text-[#F2F4F8] hover:border-[#343944]"
+              }`}
+            >
+              <Zap className="w-3.5 h-3.5" />
+              <span>{fxMode === "lite" ? "LITE" : "FX"}</span>
+            </button>
             <button
               type="button"
               onClick={toggleSound}
@@ -215,6 +251,18 @@ export function Navigation() {
             >
               <Download className="w-4 h-4" /> Download Resume
             </a>
+            <button
+              type="button"
+              onClick={toggleFxMode}
+              className={`w-full h-11 flex items-center justify-center gap-2 rounded-xl border font-mono text-xs font-bold transition-colors ${
+                fxMode === "lite"
+                  ? "bg-[#B7E34B]/12 border-[#B7E34B]/45 text-[#B7E34B]"
+                  : "bg-white/5 border-white/10 text-neutral-400"
+              }`}
+            >
+              <Zap className="w-4 h-4" />
+              <span>{fxMode === "lite" ? "Visual Effects: LITE" : "Visual Effects: FULL"}</span>
+            </button>
             <button
               type="button"
               onClick={toggleSound}

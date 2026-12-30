@@ -130,6 +130,12 @@
   h1, h2, h3, h4, h5, h6 {
     @apply font-heading tracking-tight;
   }
+
+  :focus-visible {
+    outline: 2px solid #b7e34b;
+    outline-offset: 4px;
+    border-radius: 6px;
+  }
 }
 
 /* Keep smooth scroll controlled solely by Lenis (lenis/dist/lenis.css handles height/overflow/prevent) */
@@ -229,5 +235,23 @@
   body select,
   body [contenteditable="true"] {
     cursor: text;
+  }
+
+  /* Restore crisp native cursor when user toggles Lite FX mode */
+  html[data-fx="lite"] body,
+  html[data-fx="lite"] body a,
+  html[data-fx="lite"] body button,
+  html[data-fx="lite"] body [role="button"],
+  html[data-fx="lite"] body label,
+  html[data-fx="lite"] body summary,
+  html[data-fx="lite"] body .interactive,
+  html[data-fx="lite"] body .cursor-pointer {
+    cursor: auto !important;
+  }
+  html[data-fx="lite"] body a,
+  html[data-fx="lite"] body button,
+  html[data-fx="lite"] body [role="button"],
+  html[data-fx="lite"] body .cursor-pointer {
+    cursor: pointer !important;
   }
 }

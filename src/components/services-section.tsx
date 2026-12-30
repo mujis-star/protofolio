@@ -33,7 +33,7 @@ export function ServicesSection() {
 
   return (
     <section id="services" className="py-24 md:py-32 relative overflow-hidden bg-transparent" aria-label="What I Build">
-      <div className="container mx-auto px-6 relative z-10">
+      <div className="container mx-auto px-6 max-w-5xl relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}

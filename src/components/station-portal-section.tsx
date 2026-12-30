@@ -85,7 +85,7 @@ export function StationPortalSection() {
               window.dispatchEvent(new CustomEvent("deskbot:chat", { detail: { open: true } }));
               window.dispatchEvent(new CustomEvent("deskbot:action", { detail: { action: "wave" } }));
             }}
-            data-cursor-label="ASK DESK BOT"
+            data-cursor-label="ASK AI"
             data-cursor-meta="AI CHAT · DANCE · BACKFLIP · HANDSTAND"
             data-cursor-status="AI LIVE"
             className="inline-flex h-10 items-center gap-2 rounded-full border border-[#B7E34B]/45 bg-[#B7E34B]/12 backdrop-blur-md px-4 text-xs font-mono font-semibold text-[#B7E34B] hover:bg-[#B7E34B]/22 transition-all cursor-pointer"

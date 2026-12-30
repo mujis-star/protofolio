@@ -32,7 +32,7 @@ export function AboutSection() {
 
   return (
     <section id="about" className="py-24 md:py-32 relative overflow-hidden bg-transparent">
-      <div className="container mx-auto px-6 relative z-10">
+      <div className="container mx-auto px-6 max-w-5xl relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 50 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -41,6 +41,9 @@ export function AboutSection() {
           className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-24 items-center"
         >
           <div className="flex flex-col gap-6">
+            <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#B7E34B] -mb-3">
+              01 / About the Builder
+            </p>
             <h2 className="text-4xl md:text-5xl font-bold tracking-tighter text-[#F2F4F8]">
               About <span className="text-[#B7E34B]">Me.</span>
             </h2>
@@ -77,6 +80,20 @@ export function AboutSection() {
               </div>
             )}
             
+            {/* Building Philosophy Strip */}
+            <div className="mt-2 p-4 rounded-xl glass-inset border border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono uppercase tracking-[0.14em]">
+              <span className="text-[#7c8392]">Philosophy</span>
+              <div className="flex flex-wrap items-center gap-2 text-[#cbd0dc]">
+                <span className="text-[#B7E34B]">Understand</span>
+                <span className="text-[#3a404d]">→</span>
+                <span>Architect</span>
+                <span className="text-[#3a404d]">→</span>
+                <span>Implement</span>
+                <span className="text-[#3a404d]">→</span>
+                <span className="text-[#35C982]">Validate</span>
+              </div>
+            </div>
+
             {/* Quick Resume Preview */}
             <div className="mt-4 p-5 rounded-2xl glass-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
@@ -106,7 +123,7 @@ export function AboutSection() {
             data-cursor-label="MUJEEB RAHMAN"
             data-cursor-meta="KANNUR, IN · PORTRAIT OFFLINE"
             data-cursor-status="ID"
-            className="relative aspect-square md:aspect-[4/5] rounded-2xl overflow-hidden bg-[#191B20] border border-[#252830] flex items-center justify-center group"
+            className="relative aspect-square md:aspect-[4/5] rounded-2xl overflow-hidden glass-card flex items-center justify-center group"
           >
             {/* Profile image temporarily turned off — swap false -> true to re-enable */}
             {false ? (

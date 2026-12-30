@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useContent } from "@/context/content-context";
-import { ArrowUpRight, ExternalLink, ArrowRight, AlertCircle } from "lucide-react";
+import { ArrowUpRight, ArrowRight, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { FeaturedCaseStudy } from "./featured-case-study";
 
@@ -156,20 +156,32 @@ export function ProjectsSection() {
                   </div>
                   
                   {/* Header Meta */}
-                  <div className="flex flex-wrap items-center gap-2 mb-3">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#B7E34B] font-mono">{project.category}</span>
-                    <span className="text-[#3a404d]">•</span>
-                    <div className="flex flex-wrap gap-1">
-                      {project.tags?.map((tag: string) => (
-                        <span key={tag} className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#101114] text-[#949AA8] border border-[#252830]">
-                          {tag}
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#B7E34B]/10 text-[#B7E34B] border border-[#B7E34B]/25 font-bold">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[#B7E34B] font-mono">{project.category}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <span className="text-[9px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#35C982]/10 text-[#35C982] border border-[#35C982]/25">
+                        Case Study
+                      </span>
+                      {project.link && (
+                        <span className="text-[9px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#B7E34B]/10 text-[#B7E34B] border border-[#B7E34B]/25">
+                          Live
                         </span>
-                      ))}
+                      )}
+                      {project.github && (
+                        <span className="text-[9px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#101114] text-[#949AA8] border border-[#252830]">
+                          Source
+                        </span>
+                      )}
                     </div>
                   </div>
 
-                  <Link href={`/projects/${project.id}`} className="hover:text-[#B7E34B] transition-colors">
-                    <h3 className="text-xl font-bold text-[#F2F4F8] mb-3 tracking-tight">
+                  <Link href={`/projects/${project.id}`} className="inline-flex items-center gap-1.5 hover:text-[#B7E34B] transition-colors">
+                    <h3 className="text-xl font-bold text-[#F2F4F8] mb-3 tracking-tight group-hover:text-[#B7E34B] transition-colors">
                       {project.title}
                     </h3>
                   </Link>
@@ -220,7 +232,7 @@ export function ProjectsSection() {
                         href={project.link}
                         target={project.link.startsWith("http") ? "_blank" : undefined}
                         rel={project.link.startsWith("http") ? "noopener noreferrer" : undefined}
-                        className="p-2 rounded-full border border-[#B7E34B]/40 bg-[#B7E34B]/10 text-[#B7E34B] hover:bg-[#B7E34B] hover:text-[#101114] transition-colors"
+                        className="p-2 rounded-full border border-[#B7E34B]/40 bg-[#B7E34B]/10 text-[#B7E34B] hover:bg-[#B7E34B] hover:text-[#101114] transition-all group-hover:translate-x-[2px]"
                         title="Open Live Application"
                       >
                         <ArrowUpRight className="w-4 h-4" />

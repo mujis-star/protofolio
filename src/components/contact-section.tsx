@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Send, CheckCircle, AlertCircle } from "lucide-react";
+import { Send, CheckCircle, AlertCircle, Copy, Check } from "lucide-react";
 import { useContent } from "@/context/content-context";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -14,6 +14,17 @@ export function ContactSection() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  const [copiedEmail, setCopiedEmail] = useState(false);
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(data.personal.email);
+      setCopiedEmail(true);
+      window.setTimeout(() => setCopiedEmail(false), 1800);
+    } catch {
+      // ignore clipboard errors on restricted contexts
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -109,11 +120,29 @@ export function ContactSection() {
             </div>
             
             <div className="relative z-10 flex flex-col gap-5 text-sm font-mono">
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-1.5">
                 <span className="text-[10px] text-[#7c8392] uppercase tracking-wider">Email</span>
-                <a href={`mailto:${data.personal.email}`} className="text-base text-[#B7E34B] hover:text-[#c5ec63] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7E34B] focus-visible:rounded">
-                  {data.personal.email}
-                </a>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <a href={`mailto:${data.personal.email}`} className="text-base text-[#B7E34B] hover:text-[#c5ec63] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B7E34B] focus-visible:rounded">
+                    {data.personal.email}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleCopyEmail}
+                    aria-label="Copy email address"
+                    data-cursor-label={copiedEmail ? "COPIED" : "COPY EMAIL"}
+                    data-cursor-meta={data.personal.email}
+                    data-cursor-status={copiedEmail ? "DONE" : "COPY"}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider border transition-colors cursor-pointer ${
+                      copiedEmail
+                        ? "border-[#35C982]/60 bg-[#35C982]/15 text-[#35C982]"
+                        : "border-white/[0.12] bg-white/[0.04] text-[#cbd0dc] hover:border-[#B7E34B]/50 hover:text-[#B7E34B]"
+                    }`}
+                  >
+                    {copiedEmail ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                    <span>{copiedEmail ? "Copied" : "Copy"}</span>
+                  </button>
+                </div>
               </div>
 
               <div className="flex flex-col gap-1">

@@ -52,26 +52,43 @@ export default function ProjectCaseStudy() {
       <div className="container mx-auto px-6 max-w-4xl relative z-10">
         
         {/* Navigation */}
-        <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="mb-12">
-          <Link href="/#projects" className="inline-flex items-center gap-2 text-sm font-medium text-neutral-400 hover:text-white transition-colors">
-            <ArrowLeft className="w-4 h-4" /> Back to Portfolio
+        <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="mb-10 flex items-center justify-between gap-4">
+          <Link href="/#projects" className="inline-flex items-center gap-2 text-sm font-mono text-[#949AA8] hover:text-[#B7E34B] transition-colors">
+            <ArrowLeft className="w-4 h-4" /> Back to Projects
           </Link>
+          <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#35C982]">
+            Case Study
+          </span>
         </motion.div>
 
         {/* Header section */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="mb-16">
-          <div className="flex items-center gap-3 mb-6">
-            <span className="text-sm font-bold uppercase tracking-wider text-blue-400 font-mono">{project.category}</span>
-            <span className="text-neutral-600">•</span>
-            <span className="text-sm text-neutral-400">{project.role || "Frontend Engineer"}</span>
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="mb-12">
+          <div className="flex items-center gap-3 mb-5">
+            <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#B7E34B] font-mono">{project.category}</span>
+            <span className="text-[#3a404d]">•</span>
+            <span className="text-xs font-mono text-[#949AA8]">{project.role || "Systems & Full-Stack Builder"}</span>
           </div>
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-black text-white mb-6 tracking-tight leading-tight">
+          <h1 className="text-[clamp(2.2rem,5vw,3.75rem)] font-black text-[#F2F4F8] mb-5 tracking-tight leading-[1.08]">
             {project.title}
           </h1>
-          <p className="text-xl md:text-2xl text-neutral-300 font-medium leading-relaxed max-w-3xl">
+          <p className="text-lg md:text-xl text-[#b3b9c6] font-normal leading-relaxed max-w-3xl">
             {project.overview || project.description}
           </p>
         </motion.div>
+
+        {/* Evidence-First Flow Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-10 text-[10px] font-mono uppercase tracking-[0.14em]">
+          {[
+            "01 / Problem",
+            "02 / Build",
+            "03 / Architecture",
+            "04 / Outcome",
+          ].map((step) => (
+            <div key={step} className="px-3 py-2 rounded-lg glass-inset border border-white/[0.08] text-[#cbd0dc] text-center">
+              {step}
+            </div>
+          ))}
+        </div>
 
         {/* Hero Image */}
         <motion.div 
@@ -111,22 +128,22 @@ export default function ProjectCaseStudy() {
         )}
 
         {/* Links & Tech Stack */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8 py-8 border-y border-white/10 mb-16">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 py-7 border-y border-[#252830] mb-14">
           <div className="flex flex-wrap gap-2">
             {project.techStack.map(tech => (
-              <span key={tech} className="px-3 py-1 text-sm font-medium bg-blue-500/10 text-blue-300 border border-blue-500/20 rounded-full">
+              <span key={tech} className="px-3 py-1 text-xs font-mono bg-[#B7E34B]/10 text-[#B7E34B] border border-[#B7E34B]/25 rounded-full">
                 {tech}
               </span>
             ))}
           </div>
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-3">
             {project.github && (
-              <a href={project.github} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-6 py-3 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-white font-medium transition-colors">
+              <a href={project.github} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#191B20] hover:bg-[#22252c] border border-[#252830] text-[#F2F4F8] text-sm font-medium transition-colors">
                 <Code2 className="w-4 h-4" /> Source
               </a>
             )}
             {project.link && (
-              <a href={project.link} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-6 py-3 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-medium shadow-[0_0_20px_rgba(37,99,235,0.3)] transition-all">
+              <a href={project.link} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#B7E34B] hover:bg-[#c5ec63] text-[#101114] text-sm font-bold transition-colors">
                 Live Demo <ExternalLink className="w-4 h-4" />
               </a>
             )}
@@ -221,6 +238,22 @@ export default function ProjectCaseStudy() {
               <p className="text-base text-neutral-300 leading-relaxed">{project.lessonsLearned}</p>
             </motion.section>
           )}
+        </div>
+
+        {/* Recruiter-First Case Study Footer CTA */}
+        <div className="mt-16 p-6 sm:p-8 rounded-2xl glass-card border border-[#B7E34B]/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+          <div>
+            <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#35C982] mb-1">Next Step</p>
+            <h3 className="text-lg font-bold text-[#F2F4F8]">Want to build or deploy something like this?</h3>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/#projects" className="px-5 py-2.5 rounded-full border border-[#252830] bg-[#191B20] text-xs font-mono font-semibold text-[#cbd0dc] hover:text-[#F2F4F8] transition-colors">
+              All Projects
+            </Link>
+            <Link href="/#contact" className="px-5 py-2.5 rounded-full bg-[#B7E34B] text-xs font-mono font-bold text-[#101114] hover:bg-[#c5ec63] transition-colors">
+              Contact Me
+            </Link>
+          </div>
         </div>
 
       </div>

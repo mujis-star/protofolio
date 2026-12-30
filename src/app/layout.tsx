@@ -3,6 +3,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Navigation } from "@/components/navigation";
 import { CustomCursor } from "@/components/custom-cursor";
+import { ReadingProgress } from "@/components/reading-progress";
 import { Footer } from "@/components/footer";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { AnimatedBackground } from "@/components/animated-background";
@@ -118,6 +119,7 @@ export default function RootLayout({
           <SmoothScroll>
             <ContentProvider>
               <CustomCursor />
+              <ReadingProgress />
               <CommandPalette />
               <AnimatedBackground />
               <Navigation />

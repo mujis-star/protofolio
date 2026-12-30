@@ -8,7 +8,7 @@ export function AchievementsSection() {
   const data = useContent();
   return (
     <section id="achievements" className="py-24 md:py-32 relative overflow-hidden bg-transparent">
-      <div className="container mx-auto px-6 relative z-10">
+      <div className="container mx-auto px-6 max-w-5xl relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -16,6 +16,9 @@ export function AchievementsSection() {
           transition={{ duration: 0.8 }}
           className="text-center mb-16 md:mb-24"
         >
+          <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#B7E34B] mb-2">
+            04 / Proof &amp; Recognition
+          </p>
           <h2 className="text-4xl md:text-5xl font-bold tracking-tighter mb-4 text-[#F2F4F8]">
             Key <span className="text-[#B7E34B]">Milestones.</span>
           </h2>

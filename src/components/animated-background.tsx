@@ -19,6 +19,11 @@ import {
   X,
 } from "lucide-react";
 import { EarthGlobe, EARTH_RADIUS } from "@/components/webgl/earth-globe";
+import {
+  PresenterCompanionCallout,
+  PRESENTER_CAPTIONS,
+  type PresenterSectionId,
+} from "@/components/presenter-companion-callout";
 import { smoothScrollTo } from "@/components/smooth-scroll";
 import { MONITOR_SLIDES } from "@/components/gaming-room/screen-textures";
 import { DesktopOS } from "@/components/gaming-room/desktop-os";
@@ -124,6 +129,7 @@ interface UnifiedSceneProps {
   onInteract: (label: string) => void;
   onPhaseChange: (phase: JourneyPhase) => void;
   onProgressSample: (progress: number) => void;
+  activeSectionRef: React.MutableRefObject<PresenterSectionId>;
 }
 
 const _camPos = new THREE.Vector3();
@@ -151,11 +157,31 @@ function UnifiedScene({
   onInteract,
   onPhaseChange,
   onProgressSample,
+  activeSectionRef,
 }: UnifiedSceneProps) {
   const { camera, scene, size } = useThree();
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const earthGroupRef = useRef<THREE.Group>(null);
   const roomGroupRef = useRef<THREE.Group>(null);
+  const botHostRef = useRef<THREE.Group>(null);
+  const heroBotAnchorRef = useRef<HTMLElement | null>(null);
+  const presenterMixRef = useRef(1);
+  const travelSpeedRef = useRef(0);
+  const hoverboardMixRef = useRef(0);
+  const heroParkMixRef = useRef(1);
+  const deskParkMixRef = useRef(0);
+  const companionPosRef = useRef(new THREE.Vector3(2.8, 0.8, 2.6));
+  const prevBotPosRef = useRef(new THREE.Vector3(2.8, 0.8, 2.6));
+  const companionScaleRef = useRef(3.2);
+  const _anchorNdc = useMemo(() => new THREE.Vector3(), []);
+  const _anchorTopNdc = useMemo(() => new THREE.Vector3(), []);
+  const _anchorTopDir = useMemo(() => new THREE.Vector3(), []);
+  const _heroTopPos = useMemo(() => new THREE.Vector3(), []);
+  const _anchorDir = useMemo(() => new THREE.Vector3(), []);
+  const _heroPos = useMemo(() => new THREE.Vector3(), []);
+  const _orbitEuler = useMemo(() => new THREE.Euler(Math.PI / 2.25, 0.35, 0, "XYZ"), []);
+  const _orbitLocal = useMemo(() => new THREE.Vector3(), []);
+  const _orbitNext = useMemo(() => new THREE.Vector3(), []);
 
   const scrollProgressRef = useRef(0);
   const smoothProgressRef = useRef(0);
@@ -201,6 +227,8 @@ function UnifiedScene({
         earthGroupRef.current.scale.setScalar(0.85);
       }
       if (roomGroupRef.current) roomGroupRef.current.visible = false;
+      if (botHostRef.current) botHostRef.current.visible = false;
+      presenterMixRef.current = 0;
       camera.position.lerp(_camPos.set(0, 0.2, 10.5), clampedDelta * 2);
       camera.lookAt(0, 0, 0);
       return;
@@ -216,10 +244,11 @@ function UnifiedScene({
       : THREE.MathUtils.clamp(window.scrollY / maxScroll, 0, 1);
 
     scrollProgressRef.current = rawTarget;
-    smoothProgressRef.current = THREE.MathUtils.lerp(
+    smoothProgressRef.current = THREE.MathUtils.damp(
       smoothProgressRef.current,
       rawTarget,
-      Math.min(1, clampedDelta * 4.5)
+      11,
+      clampedDelta
     );
 
     const p = exploreMode ? 1 : smoothProgressRef.current;
@@ -255,6 +284,7 @@ function UnifiedScene({
 
     // Position Earth planet (offset gently on Hero, centered during Descent dive)
     if (earthGroupRef.current) {
+      earthGroupRef.current.visible = earthVis > 0.04;
       const centerMix = THREE.MathUtils.smoothstep(p, 0.05, 0.38);
       earthGroupRef.current.position.x = THREE.MathUtils.lerp(1.4, 0, centerMix);
       earthGroupRef.current.position.y = THREE.MathUtils.lerp(-0.2, 0.15, centerMix);
@@ -266,11 +296,246 @@ function UnifiedScene({
     // Show/hide real Battle Station room and drive lighting intensity with roomMix
     const roomVis = roomMix > 0.01;
     isRoomVisibleRef.current = roomVis;
+    const dropY = (1 - roomMix) * -0.9;
     if (roomGroupRef.current) {
       roomGroupRef.current.visible = roomVis;
       // Subtle rise-into-place feel when emerging through the roof
-      const dropY = (1 - roomMix) * -0.9;
       roomGroupRef.current.position.y = dropY;
+    }
+
+    // === ONE CONTINUOUS TRANSPORTATION PATH (EARTH ORBIT -> RIGHT MARGIN -> BATTLE STATION DOCK!) ===
+    // Sync strictly with CSS @media (min-width: 1280px) / Tailwind `xl:` (uses window.innerWidth incl. scrollbar!)
+    const isWideDesktop = window.innerWidth >= 1280;
+    const is2XlDesktop = window.innerWidth >= 1536;
+
+    // Exact robot + riding 10-motor hoverboard metrics for right-margin framing
+    const ROBOT_LOCAL_H = 0.543;
+
+    const projectBoxToPlane = (
+      el: HTMLElement,
+      planeZ: number,
+      byDistance?: number
+    ): { feetPos: THREE.Vector3; targetScale: number } => {
+      const rect = el.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const botY = rect.bottom; // kiss the top bezel cleanly with zero floating gap!
+      const topY = rect.top + 2;
+
+      _anchorNdc.set((cx / size.width) * 2 - 1, -(botY / size.height) * 2 + 1, 0.5);
+      _anchorNdc.unproject(camera);
+      _anchorDir.copy(_anchorNdc).sub(camera.position).normalize();
+
+      _anchorTopNdc.set((cx / size.width) * 2 - 1, -(topY / size.height) * 2 + 1, 0.5);
+      _anchorTopNdc.unproject(camera);
+      _anchorTopDir.copy(_anchorTopNdc).sub(camera.position).normalize();
+
+      const dist = byDistance ?? (planeZ - camera.position.z) / (_anchorDir.z || -1);
+      const distTop = byDistance ?? (planeZ - camera.position.z) / (_anchorTopDir.z || -1);
+
+      _heroPos.copy(camera.position).addScaledVector(_anchorDir, dist);
+      _heroTopPos.copy(camera.position).addScaledVector(_anchorTopDir, distTop);
+
+      const boxWorldH = Math.max(0.05, _heroTopPos.y - _heroPos.y);
+      const targetScale = (boxWorldH * 0.92) / ROBOT_LOCAL_H;
+      return { feetPos: _heroPos, targetScale };
+    };
+
+    // On narrow viewports (< 1280px: mobile, tablet, split-screen), hide the floating margin bot
+    // during Hero & content scroll so it never peeks behind cards, then dock cleanly on the 3D desk.
+    const dockOnlyMode = exploreMode || !isWideDesktop;
+
+    // Continuous normalized scroll blend curves (pure functions of scrollY — never wait on IntersectionObserver!)
+    const heroToMargin = dockOnlyMode
+      ? 1
+      : THREE.MathUtils.smoothstep(window.scrollY, 30, size.height * 0.55);
+    const marginToDesk = dockOnlyMode
+      ? 1
+      : THREE.MathUtils.smoothstep(p, 0.80, 0.94);
+
+    // Keep presenter idle choreography active whenever NOT on the desk
+    presenterMixRef.current = dockOnlyMode ? 0 : Math.max(0, 1 - marginToDesk);
+
+    // Ride the spinning 10-motor hoverboard during BOTH Earth orbit (Hero) & margin flight;
+    // park it neatly on the PC Tower rooftop charging pad when docked at the Battle Station desk!
+    const wantBoard = dockOnlyMode
+      ? 0
+      : 1 - THREE.MathUtils.smoothstep(marginToDesk, 0.60, 0.92);
+    hoverboardMixRef.current = THREE.MathUtils.damp(hoverboardMixRef.current, wantBoard, 14, clampedDelta);
+
+    // Hero now actively orbits Earth on the hoverboard (no stationary bezel parking);
+    // Battle Station smoothly docks the hoverboard flat onto the PC Tower rooftop charging pad!
+    heroParkMixRef.current = 0;
+    deskParkMixRef.current = dockOnlyMode
+      ? 1
+      : THREE.MathUtils.smoothstep(marginToDesk, 0.55, 0.96);
+
+    if (botHostRef.current) {
+      prevBotPosRef.current.copy(botHostRef.current.position);
+
+      if (exploreMode) {
+        botHostRef.current.visible = true;
+        botHostRef.current.rotation.set(0, 0, 0);
+        botHostRef.current.position.set(0, dropY, 0);
+        botHostRef.current.scale.setScalar(1);
+        companionPosRef.current.set(0, dropY, 0);
+        companionScaleRef.current = 1;
+      } else if (!isWideDesktop) {
+        // Mobile / tablet / split-screen (< 1280px): only show inside the 3D Battle Station room
+        botHostRef.current.visible = isHome && p >= 0.54;
+        botHostRef.current.rotation.set(0, 0, 0);
+        botHostRef.current.position.set(0, dropY, 0);
+        botHostRef.current.scale.setScalar(1);
+        companionPosRef.current.set(0, dropY, 0);
+        companionScaleRef.current = 1;
+      } else {
+        // Wide desktop (>= 1280px): ALWAYS visible on homepage — zero disappearing frames!
+        botHostRef.current.visible = isHome;
+
+        // 1. Right-margin companion — pinned close to camera (1.85u) so walls, shelves,
+        //    PC cabinet & monitors NEVER slice through or occlude him during scroll!
+        const MARGIN_VIEW_DIST = 1.85;
+        const slotEl = document.getElementById("presenter-bot-slot");
+        let marginScale = is2XlDesktop ? 0.65 : 0.52;
+        let marginX = 0;
+        let marginY = 0;
+        let marginZ = 0;
+        if (slotEl) {
+          const mapped = projectBoxToPlane(slotEl, 0, MARGIN_VIEW_DIST);
+          marginX = mapped.feetPos.x;
+          marginY = mapped.feetPos.y;
+          marginZ = mapped.feetPos.z;
+          marginScale = mapped.targetScale;
+        } else {
+          _anchorNdc.set(is2XlDesktop ? 0.84 : 0.88, -0.02, 0.5).unproject(camera);
+          _anchorDir.copy(_anchorNdc).sub(camera.position).normalize();
+          _heroTopPos.copy(camera.position).addScaledVector(_anchorDir, MARGIN_VIEW_DIST);
+          marginX = _heroTopPos.x;
+          marginY = _heroTopPos.y;
+          marginZ = _heroTopPos.z;
+        }
+
+        // 2. Hero Earth Orbit — surfs along the glowing Orbital Ring 1 (radius 1.48 * EARTH_RADIUS)
+        //    sweeping gracefully in front of Earth, past the limb, and behind the planet with true depth!
+        let targetX = marginX;
+        let targetY = marginY;
+        let targetZ = marginZ;
+        let targetScale = marginScale;
+        let orbitYaw = 0;
+        let orbitBankZ = 0;
+        let orbitPitchX = 0;
+
+        if (heroToMargin < 0.999) {
+          const ORBIT_R = EARTH_RADIUS * 1.48;
+          const tNow = state.clock.getElapsedTime();
+          // Start front-right (~54 deg) so the first frame shows him dramatically surfing across Earth!
+          const theta = 0.95 + tNow * 0.48;
+          const earthX = earthGroupRef.current ? earthGroupRef.current.position.x : 1.4;
+          const earthY = earthGroupRef.current ? earthGroupRef.current.position.y : -0.2;
+          const earthZ = earthGroupRef.current ? earthGroupRef.current.position.z : -1.2;
+          const earthS = earthGroupRef.current ? earthGroupRef.current.scale.x : 1;
+
+          _orbitLocal.set(Math.cos(theta) * ORBIT_R, Math.sin(theta) * ORBIT_R, 0);
+          _orbitLocal.applyEuler(_orbitEuler).multiplyScalar(earthS);
+          const ox = earthX + _orbitLocal.x;
+          const oy = earthY + _orbitLocal.y + Math.sin(tNow * 2.1) * 0.08;
+          const oz = earthZ + _orbitLocal.z;
+
+          // Tangent look-ahead for natural hoverboard carving & inward orbital bank
+          _orbitNext.set(Math.cos(theta + 0.08) * ORBIT_R, Math.sin(theta + 0.08) * ORBIT_R, 0);
+          _orbitNext.applyEuler(_orbitEuler).multiplyScalar(earthS);
+          const tx = _orbitNext.x - _orbitLocal.x;
+          const ty = _orbitNext.y - _orbitLocal.y;
+          const tz = _orbitNext.z - _orbitLocal.z;
+
+          const tangentYaw = Math.atan2(tx, tz);
+          const camYaw = Math.atan2(camera.position.x - ox, camera.position.z - oz);
+          // Blend tangent with camera-facing angle so he carves around Earth while glancing toward you
+          let yawDelta = camYaw - tangentYaw;
+          while (yawDelta > Math.PI) yawDelta -= Math.PI * 2;
+          while (yawDelta < -Math.PI) yawDelta += Math.PI * 2;
+          orbitYaw = tangentYaw + yawDelta * 0.62;
+          orbitBankZ = THREE.MathUtils.clamp(-tx * 0.24, -0.26, 0.26);
+          orbitPitchX = THREE.MathUtils.clamp(-ty * 0.22, -0.16, 0.16);
+
+          const orbitScale = is2XlDesktop ? 1.85 : 1.72;
+          // Smooth arc breaking off Earth's orbital ring onto the right-margin presenter perch
+          const arcLift = Math.sin(heroToMargin * Math.PI) * 0.45;
+          targetX = THREE.MathUtils.lerp(ox, marginX, heroToMargin);
+          targetY = THREE.MathUtils.lerp(oy, marginY, heroToMargin) + arcLift;
+          targetZ = THREE.MathUtils.lerp(oz, marginZ, heroToMargin);
+          targetScale = THREE.MathUtils.lerp(orbitScale, marginScale, heroToMargin);
+        }
+
+        // 3. Margin companion -> Battle Station desk ([0, dropY, 0] frame)
+        //    Clear arc lifts OVER the monitor & desk front edge cleanly onto the desk pad!
+        if (marginToDesk > 0.001) {
+          const deskArc = Math.sin(marginToDesk * Math.PI) * 0.42;
+          targetX = THREE.MathUtils.lerp(targetX, 0, marginToDesk);
+          targetY = THREE.MathUtils.lerp(targetY, dropY, marginToDesk) + deskArc;
+          targetZ = THREE.MathUtils.lerp(targetZ, 0, marginToDesk);
+          targetScale = THREE.MathUtils.lerp(targetScale, 1, marginToDesk);
+        }
+
+        // Compute facing yaw (carves around Earth on Hero, faces camera on margin, 0 on Desk)
+        const marginYaw = Math.atan2(camera.position.x - targetX, camera.position.z - targetZ);
+        const desiredYaw =
+          marginToDesk > 0.5
+            ? 0
+            : heroToMargin < 0.35
+              ? THREE.MathUtils.lerp(orbitYaw, marginYaw, heroToMargin / 0.35)
+              : marginYaw;
+        botHostRef.current.rotation.y = THREE.MathUtils.damp(
+          botHostRef.current.rotation.y,
+          desiredYaw,
+          14,
+          clampedDelta
+        );
+
+        // Crisp high-speed follow (tracks smooth orbital ring tightly on Hero & margin)
+        const followLambda = heroToMargin < 0.12 ? 22 : marginToDesk < 0.05 ? 36 : 26;
+        companionPosRef.current.x = THREE.MathUtils.damp(companionPosRef.current.x, targetX, followLambda, clampedDelta);
+        companionPosRef.current.y = THREE.MathUtils.damp(companionPosRef.current.y, targetY, followLambda, clampedDelta);
+        companionPosRef.current.z = THREE.MathUtils.damp(companionPosRef.current.z, targetZ, followLambda, clampedDelta);
+        companionScaleRef.current = THREE.MathUtils.damp(companionScaleRef.current, targetScale, followLambda, clampedDelta);
+        botHostRef.current.position.copy(companionPosRef.current);
+        botHostRef.current.scale.setScalar(companionScaleRef.current);
+
+        // Store subtle orbital banking mix so tilt logic below blends smoothly
+        if (heroToMargin < 0.35 && marginToDesk < 0.1) {
+          const orbitBlend = 1 - heroToMargin / 0.35;
+          botHostRef.current.userData.orbitBankZ = orbitBankZ * orbitBlend;
+          botHostRef.current.userData.orbitPitchX = orbitPitchX * orbitBlend;
+        } else {
+          botHostRef.current.userData.orbitBankZ = 0;
+          botHostRef.current.userData.orbitPitchX = 0;
+        }
+      }
+
+      // Compute aero banking tilt & thruster flare while orbiting Earth or zipping between stations
+      const invDt = 1 / Math.max(0.008, clampedDelta);
+      const vx = (botHostRef.current.position.x - prevBotPosRef.current.x) * invDt;
+      const vy = (botHostRef.current.position.y - prevBotPosRef.current.y) * invDt;
+      const speed = Math.hypot(vx, vy);
+      const normalizedBoost = THREE.MathUtils.clamp((speed - 0.8) / 7.5, 0, 1);
+      const orbitBoost = !dockOnlyMode && heroToMargin < 0.35 ? 0.35 * (1 - heroToMargin / 0.35) : 0;
+      travelSpeedRef.current = THREE.MathUtils.damp(
+        travelSpeedRef.current,
+        Math.max(normalizedBoost, orbitBoost),
+        12,
+        clampedDelta
+      );
+
+      const inFlight = !dockOnlyMode && marginToDesk < 0.95;
+      const orbitBankZ = (botHostRef.current.userData.orbitBankZ as number) || 0;
+      const orbitPitchX = (botHostRef.current.userData.orbitPitchX as number) || 0;
+      const targetBankZ = inFlight
+        ? THREE.MathUtils.clamp(orbitBankZ + -vx * 0.025, -0.26, 0.26)
+        : 0;
+      const targetPitchX = inFlight
+        ? THREE.MathUtils.clamp(orbitPitchX + -vy * 0.018, -0.16, 0.16)
+        : 0;
+      botHostRef.current.rotation.z = THREE.MathUtils.damp(botHostRef.current.rotation.z, targetBankZ, 12, clampedDelta);
+      botHostRef.current.rotation.x = THREE.MathUtils.damp(botHostRef.current.rotation.x, targetPitchX, 12, clampedDelta);
     }
 
     if (roomAmbientRef.current) {
@@ -366,7 +631,7 @@ function UnifiedScene({
       _camTarget.set(-0.14, 1.18, -1.35);
     }
 
-    camera.position.lerp(_camPos, Math.min(1, clampedDelta * 5.2));
+    camera.position.lerp(_camPos, Math.min(1, clampedDelta * 10));
     camera.lookAt(_camTarget);
   });
 
@@ -461,7 +726,23 @@ function UnifiedScene({
           onInteract={onInteract}
         />
         <RoomProps palette={palette} onInteract={onInteract} />
-        <MiniPetRobot palette={palette} onInteract={onInteract} />
+      </group>
+
+      {/* Single Unified 3D AI Bot: Hero Presenter -> Hoverboard Companion -> Desk Companion */}
+      <group ref={botHostRef}>
+        {/* 3-Light Product-Photography Studio Rig (Key 100% / Silver Fill 35% / Lime Rim 65%) */}
+        <pointLight position={[-0.48, 0.78, 0.85]} intensity={1.5} distance={16} decay={1.1} color="#ffffff" />
+        <pointLight position={[0.62, 0.38, 0.55]} intensity={0.55} distance={14} decay={1.1} color="#cfd9df" />
+        <pointLight position={[0.0, 0.55, -0.68]} intensity={1.0} distance={14} decay={1.1} color="#B7E34B" />
+        <MiniPetRobot
+          palette={palette}
+          onInteract={onInteract}
+          presenterMixRef={presenterMixRef}
+          travelSpeedRef={travelSpeedRef}
+          hoverboardMixRef={hoverboardMixRef}
+          heroParkMixRef={heroParkMixRef}
+          deskParkMixRef={deskParkMixRef}
+        />
       </group>
 
       {exploreMode && (
@@ -507,7 +788,62 @@ export function AnimatedBackground() {
   const [autoOrbit, setAutoOrbit] = useState(false);
   const [statusToast, setStatusToast] = useState<string | null>(null);
   const [phase, setPhase] = useState<JourneyPhase>("ORBIT");
+  const [activeSection, setActiveSection] = useState<PresenterSectionId>("hero");
+  const activeSectionRef = useRef<PresenterSectionId>("hero");
   const progressRef = useRef(0);
+
+  // Track which section is centered so Lab-Bot travels & presents each section cleanly
+  useEffect(() => {
+    if (!isHome) return;
+    const ids: PresenterSectionId[] = [
+      "about",
+      "services",
+      "skills",
+      "architecture",
+      "achievements",
+      "projects",
+      "experience",
+      "contact",
+      "station",
+    ];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (window.scrollY < window.innerHeight * 0.45) {
+          activeSectionRef.current = "hero";
+          setActiveSection("hero");
+          return;
+        }
+        let best: { id: PresenterSectionId; ratio: number } | null = null;
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const id = entry.target.id as PresenterSectionId;
+          if (!best || entry.intersectionRatio > best.ratio) {
+            best = { id, ratio: entry.intersectionRatio };
+          }
+        }
+        if (best) {
+          activeSectionRef.current = best.id;
+          setActiveSection(best.id);
+        }
+      },
+      { threshold: [0.15, 0.35, 0.6], rootMargin: "-15% 0px -25% 0px" }
+    );
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+    const onScrollTop = () => {
+      if (window.scrollY < window.innerHeight * 0.45 && activeSectionRef.current !== "hero") {
+        activeSectionRef.current = "hero";
+        setActiveSection("hero");
+      }
+    };
+    window.addEventListener("scroll", onScrollTop, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", onScrollTop);
+    };
+  }, [isHome]);
   const progressBarRef = useRef<HTMLSpanElement>(null);
 
   // Desk Bot AI Assistant state
@@ -542,22 +878,15 @@ export function AnimatedBackground() {
   }, [botMessages, botChatOpen]);
 
   const dispatchBotAction = useCallback((action: DeskBotAction, toast?: string) => {
-    // If user is high up on the page (outside the Battle Station), glide smoothly down to watch the desk bot!
-    if (action !== "wave" && !exploreMode && progressRef.current < 0.6) {
-      smoothScrollTo("station");
-      window.setTimeout(() => {
-        window.dispatchEvent(new CustomEvent("deskbot:action", { detail: { action } }));
-      }, 650);
-    } else {
-      window.dispatchEvent(new CustomEvent("deskbot:action", { detail: { action } }));
-    }
+    // Bot is live on both Hero (presenter) and Battle Station (desk) — trigger immediately!
+    window.dispatchEvent(new CustomEvent("deskbot:action", { detail: { action } }));
     if (toast) {
       setStatusToast(toast);
       setTimeout(() => {
         setStatusToast((prev) => (prev === toast ? null : prev));
       }, 2200);
     }
-  }, [exploreMode]);
+  }, []);
 
   const sendBotMessage = useCallback(
     async (rawText: string) => {
@@ -569,27 +898,27 @@ export function AnimatedBackground() {
 
       const lower = text.toLowerCase();
       if (lower.includes("backflip") || lower.includes("flip") || lower.includes("acrobat")) {
-        dispatchBotAction("backflip", "Mini-Bot — Aerial Backflip!");
+        dispatchBotAction("backflip", "AI — Aerial Backflip!");
         setBotMessages((prev) => [...prev, { role: "assistant", content: "Watch this! *executing aerial backflip on the desk*" }]);
         return;
       }
       if (lower.includes("handstand")) {
-        dispatchBotAction("handstand", "Mini-Bot — Handstand!");
+        dispatchBotAction("handstand", "AI — Handstand!");
         setBotMessages((prev) => [...prev, { role: "assistant", content: "Engaging gyros... *holding inverted handstand*" }]);
         return;
       }
       if (lower.includes("dance") || lower.includes("kemusan") || lower.includes("subject three")) {
-        dispatchBotAction("dance", "Mini-Bot — Subject Three Dance!");
+        dispatchBotAction("dance", "AI — Subject Three Dance!");
         setBotMessages((prev) => [...prev, { role: "assistant", content: "Say less! *hitting the Subject Three right on the desk*" }]);
         return;
       }
       if (lower.includes("spin")) {
-        dispatchBotAction("spin", "Mini-Bot — 360° Spin!");
+        dispatchBotAction("spin", "AI — 360° Spin!");
         setBotMessages((prev) => [...prev, { role: "assistant", content: "*spinning 360° on the desk*" }]);
         return;
       }
       if (lower.includes("wave") || lower === "hi" || lower === "hello") {
-        dispatchBotAction("wave", "Mini-Bot — Hey!");
+        dispatchBotAction("wave", "AI — Hey!");
       }
 
       setBotThinking(true);
@@ -750,7 +1079,9 @@ export function AnimatedBackground() {
       }
     };
     window.addEventListener("webgl:screen-slide", onSelectEvent);
-    return () => window.removeEventListener("webgl:screen-slide", onSelectEvent);
+    return () => {
+      window.removeEventListener("webgl:screen-slide", onSelectEvent);
+    };
   }, []);
 
   const handleSelectSlide = useCallback((idx: number) => {
@@ -789,7 +1120,7 @@ export function AnimatedBackground() {
             antialias: true,
             powerPreference: "high-performance",
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.08,
+            toneMappingExposure: 1.12,
           }}
         >
           <UnifiedScene
@@ -811,6 +1142,7 @@ export function AnimatedBackground() {
             onInteract={triggerToast}
             onPhaseChange={handlePhaseChange}
             onProgressSample={handleProgressSample}
+            activeSectionRef={activeSectionRef}
           />
         </Canvas>
 
@@ -820,43 +1152,54 @@ export function AnimatedBackground() {
         )}
       </div>
 
-      {/* Compact Orbital Telemetry Pill (Homepage only, bottom-left) */}
-      {isHome && !exploreMode && (
+      {/* Traveling Sagar-style Presenter Callout & Hotspot (visible on #about..#contact margins) */}
+      <PresenterCompanionCallout
+        activeSection={activeSection}
+        visible={
+          isHome &&
+          !exploreMode &&
+          !pcOsOpen &&
+          !botChatOpen &&
+          phase !== "SCREEN" &&
+          activeSection !== "hero" &&
+          activeSection !== "projects" &&
+          activeSection !== "station"
+        }
+      />
+
+      {/* Compact Orbital Telemetry Pill (hidden on SCREEN phase where #station dock takes bottom-left) */}
+      {isHome && !exploreMode && phase !== "SCREEN" && (
         <button
           type="button"
           onClick={() => {
-            if (phase === "STATION" || phase === "SCREEN") {
+            if (phase === "STATION") {
               setExploreOpen(true);
             } else {
               smoothScrollTo("station");
             }
           }}
-          data-cursor-label={phase === "SCREEN" ? "IN-MONITOR VIEW" : phase === "STATION" ? "EXPLORE ROOM" : "JUMP TO STATION"}
+          data-cursor-label={phase === "STATION" ? "EXPLORE ROOM" : "JUMP TO STATION"}
           data-cursor-meta={
             phase === "ORBIT"
               ? "ORBITAL VIEW · KANNUR, IN"
               : phase === "DESCENT"
                 ? "ATMOSPHERIC ENTRY IN PROGRESS"
-                : phase === "SCREEN"
-                  ? "CONTENT LIVE INSIDE 3D MONITOR"
-                  : "CLICK FOR INTERACTIVE CONTROLS"
+                : "CLICK FOR INTERACTIVE CONTROLS"
           }
           data-cursor-status={phase}
           className="hidden sm:flex fixed bottom-16 left-5 z-30 items-center gap-3 px-3.5 py-2 rounded-full bg-[#101318]/80 backdrop-blur-xl border border-white/[0.1] hover:border-[#35C982]/50 transition-all cursor-pointer"
         >
           <span
             className={`w-2 h-2 rounded-full ${
-              phase === "STATION" || phase === "SCREEN" ? "bg-[#B7E34B]" : "bg-[#35C982]"
+              phase === "STATION" ? "bg-[#B7E34B]" : "bg-[#35C982]"
             } animate-pulse`}
           />
           <span className="text-[10px] font-mono tracking-[0.18em] uppercase text-[#cbd0dc]">
             {phase === "ORBIT"
-              ? "01 ORBIT"
+              ? "01 / ORIGIN"
               : phase === "DESCENT"
-                ? "02 DESCENT"
-                : phase === "STATION"
-                  ? "03 STATION"
-                  : "04 MONITOR"}
+                ? "02 / NETWORK"
+                : "03 / INFRA"}
           </span>
           <span className="w-14 h-1 rounded-full bg-white/10 overflow-hidden">
             <span
@@ -1086,30 +1429,30 @@ export function AnimatedBackground() {
         onClose={() => setPcOsOpen(false)}
       />
 
-      {/* Persistent Zero-Lag Floating "Ask Bot" Button — visible everywhere on the site! */}
-      {isHome && !exploreMode && !botChatOpen && (
+      {/* Persistent Zero-Lag Floating "Ask Bot" Button (hidden on SCREEN phase where #station dock already includes Ask Bot) */}
+      {isHome && !exploreMode && !botChatOpen && phase !== "SCREEN" && (
         <button
           type="button"
           onClick={() => {
             setBotChatOpen(true);
             window.dispatchEvent(new CustomEvent("deskbot:action", { detail: { action: "wave" } }));
           }}
-          data-cursor-label="ASK LAB-BOT"
+          data-cursor-label="ASK AI"
           data-cursor-meta="AI CHAT · DANCE · BACKFLIP · HANDSTAND"
           data-cursor-status={botMode}
           className="fixed bottom-5 right-5 z-[60] flex items-center gap-2.5 rounded-full bg-[#101318]/90 backdrop-blur-xl border border-[#B7E34B]/45 px-4 py-2.5 text-xs font-mono font-bold text-[#F2F4F8] shadow-[0_10px_30px_rgba(0,0,0,0.5)] hover:border-[#B7E34B] hover:text-[#B7E34B] transition-all cursor-pointer"
-          aria-label="Open Desk Lab-Bot AI chat"
+          aria-label="Open AI chat"
         >
           <span className="relative flex h-2.5 w-2.5">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#B7E34B] opacity-70" />
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#B7E34B]" />
           </span>
           <Bot className="w-4 h-4 text-[#B7E34B]" />
-          <span>Ask Bot</span>
+          <span>Ask AI</span>
         </button>
       )}
 
-      {/* Sleek Frosted Desk-Bot AI Chat Popover (connected to live /api/chat & desk animations) */}
+      {/* Sleek Frosted AI Chat Popover (connected to live /api/chat & animations) */}
       {botChatOpen && (
         <div
           data-lenis-prevent
@@ -1121,7 +1464,7 @@ export function AnimatedBackground() {
             <div className="flex items-center gap-2">
               <Bot className="w-4 h-4 text-[#B7E34B]" />
               <span className="text-xs font-mono font-bold text-[#F2F4F8] tracking-wider uppercase">
-                Desk Lab-Bot
+                Mujeeb AI
               </span>
               <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[#35C982]/15 text-[#35C982] border border-[#35C982]/35">
                 {botMode}

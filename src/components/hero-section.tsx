@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Sparkles, Terminal as TerminalIcon, Network, User } from "lucide-react";
 import { useContent } from "@/context/content-context";
 import { soundManager } from "@/lib/sound";
+import { smoothScrollTo } from "@/components/smooth-scroll";
 import { InteractiveTopology } from "@/components/interactive-topology";
 
 const codeTokens = [
@@ -205,10 +206,13 @@ export function HeroSection() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.4 }}
             >
+              <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#B7E34B] mb-2">
+                Systems / Network / Full-Stack
+              </p>
               <h2 className="text-lg sm:text-xl font-medium text-[#949AA8] mb-2">
                 {data.personal.name}
               </h2>
-              <h1 className="text-4xl sm:text-5xl lg:text-[3.4rem] font-black tracking-tighter mb-6 leading-[1.08] text-[#F2F4F8]">
+              <h1 className="text-[clamp(2.35rem,4.8vw,3.75rem)] font-black tracking-tighter mb-6 leading-[1.06] text-[#F2F4F8]">
                 {data.personal.role.split(" ").slice(0, -1).join(" ")}{" "}
                 <span className="text-[#B7E34B]">
                   {data.personal.role.split(" ").slice(-1).join(" ")}
@@ -251,6 +255,10 @@ export function HeroSection() {
             >
               <a
                 href="#projects"
+                onClick={(e) => {
+                  e.preventDefault();
+                  smoothScrollTo("projects");
+                }}
                 data-cursor-label="VIEW PROJECTS"
                 data-cursor-meta="SYNAPSE · PRINT PORTAL · 3D LAB · TELEMETRY"
                 data-cursor-status="JUMP"
@@ -280,25 +288,27 @@ export function HeroSection() {
               className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-9 mt-9 border-t border-[#252830] w-full"
             >
               <div>
-                <div className="text-xl md:text-2xl font-bold text-[#F2F4F8] font-heading">30+</div>
+                <div className="text-xl md:text-2xl font-bold text-[#F2F4F8] font-heading whitespace-nowrap">30+</div>
                 <div className="text-[10px] text-[#949AA8] mt-1 font-mono uppercase tracking-wider">Workstations Managed</div>
               </div>
               <div>
-                <div className="text-xl md:text-2xl font-bold text-[#B7E34B] font-heading">Gigabit</div>
+                <div className="text-xl md:text-2xl font-bold text-[#B7E34B] font-heading whitespace-nowrap">Gigabit</div>
                 <div className="text-[10px] text-[#949AA8] mt-1 font-mono uppercase tracking-wider">PXE / FOG Network</div>
               </div>
               <div>
-                <div className="text-xl md:text-2xl font-bold text-[#F2F4F8] font-heading">Zero-Touch</div>
+                <div className="text-lg md:text-xl font-bold text-[#F2F4F8] font-heading whitespace-nowrap">Zero-Touch</div>
                 <div className="text-[10px] text-[#949AA8] mt-1 font-mono uppercase tracking-wider">Silent Automation</div>
               </div>
               <div>
-                <div className="text-xl md:text-2xl font-bold text-[#35C982] font-heading">Production</div>
+                <div className="text-lg md:text-xl font-bold text-[#35C982] font-heading whitespace-nowrap">Production</div>
                 <div className="text-[10px] text-[#949AA8] mt-1 font-mono uppercase tracking-wider">Next.js & Vercel Live</div>
               </div>
             </motion.div>
           </div>
 
-          {/* Right Container (Interactive Multi-Mode Engineering Dashboard) */}
+          {/* Right Container (Multi-Mode Engineering Dashboard — 3D robot orbits the Earth globe behind!) */}
+          <div className="relative">
+
           <motion.div
             initial={{ opacity: 0, scale: 0.95, x: 50 }}
             animate={{ opacity: 1, scale: 1, x: 0 }}
@@ -311,7 +321,7 @@ export function HeroSection() {
                 : "5 INFRASTRUCTURE NODES · CLICK TO INSPECT"
             }
             data-cursor-status={activeTab === "terminal" ? "ONLINE" : "ROUTING"}
-            className="relative w-full aspect-square md:aspect-[4/3] lg:aspect-[4/5] xl:aspect-square rounded-2xl overflow-hidden glass-card flex flex-col justify-between"
+            className="relative w-full aspect-square md:aspect-[4/3] lg:aspect-[4/3] rounded-2xl overflow-hidden glass-card flex flex-col justify-between"
           >
             {/* Top Bar (Interactive Mode Tabs) */}
             <div className="relative z-30 p-3 sm:p-4 flex justify-between items-center bg-[#191B20]/55 border-b border-white/[0.08] backdrop-blur-xl">
@@ -386,6 +396,7 @@ export function HeroSection() {
               </div>
             )}
           </motion.div>
+          </div>
           
         </div>
       </div>

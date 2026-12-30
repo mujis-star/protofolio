@@ -102,7 +102,7 @@ function localSmartReply(message: string): BotResponse {
 
   if (/\b(dance|boogie|groove|vibe|party|moves|subject three|kemusan)\b/.test(q)) {
     return {
-      reply: `Watch this! *initiating tiny lab-bot dance protocol*`,
+      reply: `Watch this! *initiating dance protocol*`,
       mode: "local",
       navigateTo: null,
       action: "dance",

@@ -2,27 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-interface FogParticle {
-  x: number;
-  y: number;
-  homeX: number;
-  homeY: number;
-  vx: number;
-  vy: number;
-  r: number;
-  alpha: number;
-  phase: number;
-  hueShift: number;
-}
-
-interface FluidRipple {
-  x: number;
-  y: number;
-  r: number;
-  maxR: number;
-  alpha: number;
-}
-
 interface HoveredRect {
   x: number;
   y: number;
@@ -116,675 +95,367 @@ function deriveTargetDetails(el: HTMLElement): {
   };
 }
 
-function lerpAngle(current: number, target: number, factor: number) {
-  let diff = target - current;
-  while (diff > Math.PI) diff -= Math.PI * 2;
-  while (diff < -Math.PI) diff += Math.PI * 2;
-  return current + diff * factor;
-}
-
-function drawRoundedRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
-  ctx.closePath();
-}
-
 const INTERACTIVE_SELECTOR =
   'a, button, [role="button"], summary, .interactive, .cursor-pointer, [data-cursor-target]';
 
 const TEXT_INPUT_SELECTOR =
   'input, textarea, select, [contenteditable="true"]';
 
+/**
+ * Hardware-accelerated zero-lag DOM + SVG Winged Halo cursor.
+ * - ZERO full-screen 2D <canvas> redraws
+ * - ZERO continuous rAF loop when idle (0% CPU at rest)
+ * - Direct GPU translate3d() inside pointermove for instant 1:1 response over WebGL
+ */
 export function CustomCursor() {
   const [enabled, setEnabled] = useState(false);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [target, setTarget] = useState<HoveredRect | null>(null);
+  const [pressed, setPressed] = useState(false);
+
+  const pointerRef = useRef<HTMLDivElement>(null);
+  const glowRef = useRef<HTMLDivElement>(null);
+  const wingRef = useRef<SVGGElement>(null);
 
   useEffect(() => {
     const pointerQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const updateEnabled = () => {
-      setEnabled(pointerQuery.matches && !motionQuery.matches);
+      const lite = document.documentElement.dataset.fx === "lite";
+      setEnabled(pointerQuery.matches && !motionQuery.matches && !lite);
+    };
+
+    const onFxMode = (e: Event) => {
+      const mode = (e as CustomEvent<{ mode?: "full" | "lite" }>).detail?.mode;
+      setEnabled(pointerQuery.matches && !motionQuery.matches && mode !== "lite");
     };
 
     updateEnabled();
     pointerQuery.addEventListener("change", updateEnabled);
     motionQuery.addEventListener("change", updateEnabled);
+    window.addEventListener("portfolio:fx-mode", onFxMode);
 
     return () => {
       pointerQuery.removeEventListener("change", updateEnabled);
       motionQuery.removeEventListener("change", updateEnabled);
+      window.removeEventListener("portfolio:fx-mode", onFxMode);
     };
   }, []);
 
   useEffect(() => {
     if (!enabled) return;
 
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    let lastX = window.innerWidth * 0.5;
+    let lastY = window.innerHeight * 0.5;
+    let currentEl: HTMLElement | null = null;
+    let target3D: HoveredRect | null = null;
+    let angleDeg = -25;
+    let isPressed = false;
+    let isText = false;
+    let inside = false;
+    let hitRaf = 0;
 
-    let W = window.innerWidth;
-    let H = window.innerHeight;
-    let DPR = Math.min(window.devicePixelRatio || 1, 2);
-
-    const mouse = {
-      x: W * 0.5,
-      y: H * 0.5,
-      px: W * 0.5,
-      py: H * 0.5,
-      vx: 0,
-      vy: 0,
-      speed: 0,
-      inside: false,
-      pressed: false,
-      isTextField: false,
-    };
-
-    const reticle = {
-      x: W * 0.5,
-      y: H * 0.5,
-      w: 36,
-      h: 36,
-      angle: 0,
-      snapMix: 0,
-      aimAngle: -Math.PI * 0.65,
-      targetAimAngle: -Math.PI * 0.65,
-    };
-
-    let fogParticles: FogParticle[] = [];
-    const ripples: FluidRipple[] = [];
-    let hoveredRect: HoveredRect | null = null;
-    let hovered3DRect: HoveredRect | null = null;
-    let rafId = 0;
-    let frameCount = 0;
-
-    // Pre-rendered offscreen fog sprite (50x faster than 100+ createRadialGradient calls/frame)
-    const fogSprite = document.createElement("canvas");
-    fogSprite.width = 128;
-    fogSprite.height = 128;
-    const fctx = fogSprite.getContext("2d");
-    if (fctx) {
-      const fg = fctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-      fg.addColorStop(0, "rgba(16, 180, 125, 1)");
-      fg.addColorStop(0.55, "rgba(8, 92, 68, 0.45)");
-      fg.addColorStop(1, "rgba(3, 12, 9, 0)");
-      fctx.fillStyle = fg;
-      fctx.fillRect(0, 0, 128, 128);
-    }
-
-    // Pre-rendered emerald cursor wash sprite (avoids allocating a radial gradient every frame)
-    const washSprite = document.createElement("canvas");
-    washSprite.width = 256;
-    washSprite.height = 256;
-    const wctx = washSprite.getContext("2d");
-    if (wctx) {
-      const wg = wctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-      wg.addColorStop(0, "rgba(52, 211, 153, 0.14)");
-      wg.addColorStop(0.45, "rgba(16, 185, 129, 0.06)");
-      wg.addColorStop(1, "rgba(0, 0, 0, 0)");
-      wctx.fillStyle = wg;
-      wctx.fillRect(0, 0, 256, 256);
-    }
-
-    const initFogParticles = () => {
-      fogParticles = [];
-      const count = Math.min(26, Math.floor((W * H) / 42000));
-      for (let i = 0; i < count; i++) {
-        const homeX = Math.random() * W;
-        const homeY = H * (0.15 + Math.pow(Math.random(), 0.78) * 0.85);
-        fogParticles.push({
-          x: homeX,
-          y: homeY,
-          homeX,
-          homeY,
-          vx: (Math.random() - 0.5) * 0.25,
-          vy: (Math.random() - 0.5) * 0.12,
-          r: 70 + Math.random() * 110,
-          alpha: 0.024 + Math.random() * 0.036,
-          phase: Math.random() * Math.PI * 2,
-          hueShift: Math.random() * 18 - 9,
-        });
+    const applyPointerTransform = () => {
+      const scale = isPressed ? 0.86 : currentEl || target3D ? 0.92 : 1.02;
+      if (pointerRef.current) {
+        pointerRef.current.style.opacity = inside && !isText ? "1" : "0";
+        pointerRef.current.style.transform = `translate3d(${lastX}px, ${lastY}px, 0) translate(-50%, -50%) scale(${scale})`;
+      }
+      if (wingRef.current) {
+        wingRef.current.setAttribute("transform", `rotate(${angleDeg.toFixed(1)} 24 24)`);
+      }
+      if (glowRef.current) {
+        glowRef.current.style.opacity = inside ? "1" : "0";
+        glowRef.current.style.transform = `translate3d(${lastX}px, ${lastY}px, 0) translate(-50%, -50%)`;
       }
     };
 
-    const resize = () => {
-      W = window.innerWidth;
-      H = window.innerHeight;
-      DPR = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = Math.floor(W * DPR);
-      canvas.height = Math.floor(H * DPR);
-      canvas.style.width = `${W}px`;
-      canvas.style.height = `${H}px`;
-      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-      initFogParticles();
+    let lastTargetKey = "";
+
+    const setTargetIfChanged = (next: HoveredRect | null) => {
+      const key = next
+        ? `${Math.round(next.x)}:${Math.round(next.y)}:${Math.round(next.w)}:${Math.round(next.h)}:${next.label || ""}:${next.status || ""}`
+        : "";
+      if (key === lastTargetKey) return;
+      lastTargetKey = key;
+      setTarget(next);
     };
 
-    const spawnRipple = (x: number, y: number, strength: number) => {
-      if (ripples.length > 18) ripples.shift();
-      ripples.push({
-        x,
-        y,
-        r: 12,
-        maxR: 90 + strength * 45,
-        alpha: Math.min(0.32, 0.08 + strength * 0.015),
-      });
-    };
+    const runHitTest = () => {
+      hitRaf = 0;
+      if (!inside) {
+        currentEl = null;
+        isText = false;
+        setTargetIfChanged(target3D);
+        applyPointerTransform();
+        return;
+      }
 
-    const updateHoveredTarget = (x: number, y: number) => {
-      const el = document.elementFromPoint(x, y);
+      const el = document.elementFromPoint(lastX, lastY);
       if (!(el instanceof HTMLElement)) {
-        hoveredRect = null;
-        mouse.isTextField = false;
+        currentEl = null;
+        isText = false;
+        setTargetIfChanged(target3D);
+        applyPointerTransform();
         return;
       }
 
       if (el.closest(TEXT_INPUT_SELECTOR)) {
-        hoveredRect = null;
-        mouse.isTextField = true;
+        currentEl = null;
+        isText = true;
+        setTargetIfChanged(null);
+        applyPointerTransform();
         return;
       }
 
-      mouse.isTextField = false;
-      const interactiveEl = el.closest(INTERACTIVE_SELECTOR);
-      if (interactiveEl instanceof HTMLElement) {
+      isText = false;
+      const interactiveEl = el.closest(INTERACTIVE_SELECTOR) as HTMLElement | null;
+      if (interactiveEl) {
         const rect = interactiveEl.getBoundingClientRect();
-        // Avoid snapping to huge full-screen wrappers or tiny accidental elements
         if (
           rect.width >= 14 &&
           rect.height >= 14 &&
-          rect.width < W * 0.88 &&
-          rect.height < H * 0.82
+          rect.width < window.innerWidth * 0.88 &&
+          rect.height < window.innerHeight * 0.82
         ) {
+          currentEl = interactiveEl;
           const details = deriveTargetDetails(interactiveEl);
-          hoveredRect = {
+          setTargetIfChanged({
             x: rect.left,
             y: rect.top,
             w: rect.width,
             h: rect.height,
             ...details,
-          };
+          });
+          applyPointerTransform();
           return;
         }
       }
-      hoveredRect = null;
+
+      currentEl = null;
+      setTargetIfChanged(target3D);
+      applyPointerTransform();
     };
 
-    const handleMouseMove = (e: MouseEvent) => {
-      mouse.x = e.clientX;
-      mouse.y = e.clientY;
-      mouse.inside = true;
-      updateHoveredTarget(e.clientX, e.clientY);
+    const scheduleHitTest = () => {
+      if (!hitRaf) hitRaf = window.requestAnimationFrame(runHitTest);
     };
 
-    const handleMouseLeave = () => {
-      mouse.inside = false;
-      hoveredRect = null;
+    const onPointerMove = (e: PointerEvent) => {
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      inside = true;
+
+      if (dx * dx + dy * dy > 4) {
+        angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+      }
+
+      // Move SVG emblem IMMEDIATELY on pointer event — zero waiting for rAF!
+      applyPointerTransform();
+      scheduleHitTest();
     };
 
-    const handleMouseDown = () => {
-      mouse.pressed = true;
-      if (mouse.inside) {
-        spawnRipple(mouse.x, mouse.y, 18);
+    const onPointerDown = () => {
+      isPressed = true;
+      setPressed(true);
+      applyPointerTransform();
+    };
+
+    const onPointerUp = () => {
+      isPressed = false;
+      setPressed(false);
+      applyPointerTransform();
+    };
+
+    const onMouseLeave = () => {
+      inside = false;
+      currentEl = null;
+      setTargetIfChanged(null);
+      applyPointerTransform();
+    };
+
+    const onScroll = () => {
+      if (inside) scheduleHitTest();
+    };
+
+    const on3DTarget = (e: Event) => {
+      target3D = (e as CustomEvent<HoveredRect | null>).detail;
+      if (!currentEl && !isText) {
+        setTargetIfChanged(target3D);
+        applyPointerTransform();
       }
     };
 
-    const handleMouseUp = () => {
-      mouse.pressed = false;
-    };
-
-    let scrollHitPending = false;
-    const handleScroll = () => {
-      if (!mouse.inside || scrollHitPending) return;
-      scrollHitPending = true;
-      requestAnimationFrame(() => {
-        scrollHitPending = false;
-        if (mouse.inside) updateHoveredTarget(mouse.x, mouse.y);
-      });
-    };
-
-    const handle3DTarget = (e: Event) => {
-      const detail = (e as CustomEvent<HoveredRect | null>).detail;
-      hovered3DRect = detail;
-    };
-
-    resize();
-    window.addEventListener("resize", resize);
-    window.addEventListener("mousemove", handleMouseMove, { passive: true });
-    document.addEventListener("mouseleave", handleMouseLeave);
-    window.addEventListener("mousedown", handleMouseDown);
-    window.addEventListener("mouseup", handleMouseUp);
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("cursor:3d-target", handle3DTarget);
-
-    const animate = () => {
-      const time = performance.now() * 0.001;
-      frameCount++;
-
-      mouse.vx = mouse.x - mouse.px;
-      mouse.vy = mouse.y - mouse.py;
-      mouse.speed = Math.hypot(mouse.vx, mouse.vy);
-      mouse.px = mouse.x;
-      mouse.py = mouse.y;
-
-      ctx.clearRect(0, 0, W, H);
-
-      // Spawn subtle fluid ripple when cursor moves briskly through mist
-      if (mouse.inside && mouse.speed > 7 && frameCount % 3 === 0) {
-        spawnRipple(mouse.x, mouse.y, mouse.speed);
-      }
-
-      // 1. Cached-Sprite Fluid Fog Dissipation & Ripples
-      for (let i = 0; i < fogParticles.length; i++) {
-        const p = fogParticles[i];
-        p.vx += Math.sin(time * 0.35 + p.phase) * 0.006;
-        p.vy += Math.cos(time * 0.28 + p.phase) * 0.003;
-
-        const dx = p.x - mouse.x;
-        const dy = p.y - mouse.y;
-        const distSq = dx * dx + dy * dy;
-        const radius = 190;
-
-        if (mouse.inside && distSq < radius * radius) {
-          const dist = Math.sqrt(distSq) || 1;
-          const force = 1 - dist / radius;
-          const nx = dx / dist;
-          const ny = dy / dist;
-
-          const push = force * (1.2 + mouse.speed * 0.12);
-          p.vx += nx * push * 0.35 + mouse.vx * force * 0.12;
-          p.vy += ny * push * 0.35 + mouse.vy * force * 0.12;
-
-          p.vx += -ny * force * 0.14;
-          p.vy += nx * force * 0.14;
-        }
-
-        p.vx += (p.homeX - p.x) * 0.0014;
-        p.vy += (p.homeY - p.y) * 0.0018;
-        p.vx *= 0.94;
-        p.vy *= 0.94;
-        p.x += p.vx;
-        p.y += p.vy;
-
-        const speedBoost = Math.min(0.04, Math.hypot(p.vx, p.vy) * 0.012);
-        ctx.globalAlpha = p.alpha + speedBoost;
-        ctx.drawImage(fogSprite, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
-      }
-      ctx.globalAlpha = 1;
-
-      // Draw fluid ripples
-      for (let i = ripples.length - 1; i >= 0; i--) {
-        const rp = ripples[i];
-        rp.r += 2.6;
-        rp.alpha *= 0.945;
-        if (rp.alpha < 0.006 || rp.r > rp.maxR) {
-          ripples.splice(i, 1);
-          continue;
-        }
-        ctx.strokeStyle = `rgba(52, 211, 153, ${rp.alpha})`;
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.55, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-
-      // 2. Dynamic Emerald Point Light Wash following cursor (cached sprite)
-      if (mouse.inside) {
-        const r = 260;
-        ctx.save();
-        ctx.globalCompositeOperation = "screen";
-        ctx.drawImage(washSprite, mouse.x - r, mouse.y - r, r * 2, r * 2);
-        ctx.restore();
-      }
-
-      // 3. Geometric Wireframe & Ring Magnetic Cursor Reticle
-      if (mouse.inside && !mouse.isTextField) {
-        const activeTarget = hoveredRect || hovered3DRect;
-        const targetX = activeTarget ? activeTarget.x + activeTarget.w * 0.5 : mouse.x;
-        const targetY = activeTarget ? activeTarget.y + activeTarget.h * 0.5 : mouse.y;
-        const pad = mouse.pressed
-          ? 4
-          : activeTarget && activeTarget.w < 240 && activeTarget.h < 90
-            ? 8
-            : 12;
-        const targetW = activeTarget ? activeTarget.w + pad : mouse.pressed ? 26 : 34;
-        const targetH = activeTarget ? activeTarget.h + pad : mouse.pressed ? 26 : 34;
-        const targetSnap = activeTarget ? 1 : 0;
-
-        reticle.x += (targetX - reticle.x) * 0.2;
-        reticle.y += (targetY - reticle.y) * 0.2;
-        reticle.w += (targetW - reticle.w) * 0.18;
-        reticle.h += (targetH - reticle.h) * 0.18;
-        reticle.snapMix += (targetSnap - reticle.snapMix) * 0.18;
-        reticle.angle += activeTarget ? 0.008 : 0.016;
-
-        // Smooth directional heading for Winged Halo core
-        if (mouse.speed > 2.2) {
-          reticle.targetAimAngle = Math.atan2(mouse.vy, mouse.vx);
-        }
-        reticle.aimAngle = lerpAngle(reticle.aimAngle, reticle.targetAimAngle, 0.12);
-
-        // Center Winged Halo emblem core (obsidian layered blade wings + glowing halo + rotating glyph dial)
-        ctx.save();
-        ctx.translate(mouse.x, mouse.y);
-        ctx.rotate(reticle.aimAngle + Math.PI * 0.5);
-
-        const s = (activeTarget ? 0.92 : 1.05) * (mouse.pressed ? 0.88 : 1);
-        ctx.scale(s, s);
-
-        // Glowing outer halo ring
-        ctx.shadowColor = "#10b981";
-        ctx.shadowBlur = activeTarget ? 18 : 12;
-        ctx.strokeStyle = "rgba(52, 211, 153, 0.92)";
-        ctx.lineWidth = 2.1;
-        ctx.beginPath();
-        ctx.arc(0, 4, 12.5, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Subtle inner halo fill
-        ctx.shadowBlur = 0;
-        const haloFill = ctx.createRadialGradient(0, -1, 1, 0, 4, 12);
-        haloFill.addColorStop(0, "rgba(52, 211, 153, 0.28)");
-        haloFill.addColorStop(1, "rgba(4, 12, 10, 0.0)");
-        ctx.fillStyle = haloFill;
-        ctx.beginPath();
-        ctx.arc(0, 4, 12, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Layered obsidian swept blade wings
-        ctx.fillStyle = "#030606";
-        ctx.strokeStyle = "#6ee7b7";
-        ctx.lineWidth = 0.85;
-        ctx.lineJoin = "miter";
-
-        ctx.beginPath();
-        ctx.moveTo(0, -18);
-        ctx.lineTo(17, 13);
-        ctx.quadraticCurveTo(10, 9, 4, 4);
-        ctx.lineTo(0, -6);
-        ctx.lineTo(-4, 4);
-        ctx.quadraticCurveTo(-10, 9, -17, 13);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        // Inner raised wing bevel blades
-        ctx.fillStyle = "#07110e";
-        ctx.strokeStyle = "rgba(167, 243, 208, 0.72)";
-        ctx.lineWidth = 0.7;
-        ctx.beginPath();
-        ctx.moveTo(0, -15);
-        ctx.lineTo(12, 11);
-        ctx.lineTo(5, 3);
-        ctx.lineTo(0, -9);
-        ctx.lineTo(-5, 3);
-        ctx.lineTo(-12, 11);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        // Rotating dark metallic dial ring at base
-        ctx.save();
-        ctx.translate(0, 7);
-        ctx.fillStyle = "#020404";
-        ctx.strokeStyle = "rgba(52, 211, 153, 0.6)";
-        ctx.lineWidth = 0.8;
-        ctx.beginPath();
-        ctx.arc(0, 0, 7.6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Hollow inner aperture
-        ctx.fillStyle = "rgba(4, 18, 14, 0.9)";
-        ctx.beginPath();
-        ctx.arc(0, 0, 4.4, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Slowly rotating glyph ticks around dial
-        ctx.rotate(time * (activeTarget ? 1.8 : 0.65));
-        ctx.shadowColor = "#34d399";
-        ctx.shadowBlur = 5;
-        ctx.fillStyle = "#a7f3d0";
-        for (let i = 0; i < 4; i++) {
-          ctx.save();
-          ctx.rotate((Math.PI * 0.5) * i);
-          ctx.fillRect(-1.1, -6.7, 2.2, 1.8);
-          ctx.restore();
-        }
-        ctx.shadowBlur = 0;
-
-        // Tiny micro ticks between the 4 main glyphs
-        ctx.fillStyle = "rgba(52, 211, 153, 0.75)";
-        for (let i = 0; i < 8; i++) {
-          if (i % 2 === 0) continue;
-          ctx.save();
-          ctx.rotate((Math.PI * 0.25) * i);
-          ctx.fillRect(-0.5, -6.3, 1, 1);
-          ctx.restore();
-        }
-        ctx.restore();
-        ctx.restore();
-
-        // HOVER STATE: Crisp corner targeting brackets + Target Details HUD
-        if (reticle.snapMix > 0.04) {
-          const a = reticle.snapMix;
-          const hw = reticle.w * 0.5;
-          const hh = reticle.h * 0.5;
-          const br = Math.min(20, hw * 0.35, hh * 0.35);
-
-          ctx.save();
-          ctx.translate(reticle.x, reticle.y);
-
-          // Subtle dashed lock perimeter
-          ctx.strokeStyle = `rgba(52, 211, 153, ${0.22 * a})`;
-          ctx.lineWidth = 1;
-          ctx.setLineDash([4, 6]);
-          ctx.strokeRect(-hw, -hh, reticle.w, reticle.h);
-          ctx.setLineDash([]);
-
-          // Crisp corner targeting brackets
-          ctx.strokeStyle = `rgba(52, 211, 153, ${0.95 * a})`;
-          ctx.lineWidth = 2;
-          ctx.shadowColor = "#10b981";
-          ctx.shadowBlur = 12 * a;
-
-          const corners: [number, number, number, number][] = [
-            [-hw, -hh, 1, 1],
-            [hw, -hh, -1, 1],
-            [hw, hh, -1, -1],
-            [-hw, hh, 1, -1],
-          ];
-          corners.forEach(([x, y, sx, sy]) => {
-            ctx.beginPath();
-            ctx.moveTo(x + sx * br, y);
-            ctx.lineTo(x, y);
-            ctx.lineTo(x, y + sy * br);
-            ctx.stroke();
-          });
-
-          // Tiny mid-edge ticks for larger targets
-          if (hw > 55 && hh > 34) {
-            ctx.shadowBlur = 0;
-            ctx.strokeStyle = `rgba(110, 231, 183, ${0.55 * a})`;
-            ctx.lineWidth = 1;
-            const tick = 5;
-            ctx.beginPath();
-            ctx.moveTo(0, -hh - tick * 0.6);
-            ctx.lineTo(0, -hh + tick * 0.6);
-            ctx.moveTo(0, hh - tick * 0.6);
-            ctx.lineTo(0, hh + tick * 0.6);
-            ctx.moveTo(-hw - tick * 0.6, 0);
-            ctx.lineTo(-hw + tick * 0.6, 0);
-            ctx.moveTo(hw - tick * 0.6, 0);
-            ctx.lineTo(hw + tick * 0.6, 0);
-            ctx.stroke();
-          }
-
-          // Floating Target Details HUD plate (viewport-clamped in screen coords)
-          if (activeTarget?.label) {
-            ctx.shadowBlur = 0;
-            const label = activeTarget.label;
-            const meta = activeTarget.meta;
-            const status = activeTarget.status || "LOCKED";
-
-            ctx.font = '700 9.5px "JetBrains Mono", ui-monospace, monospace';
-            const labelW = ctx.measureText(label).width;
-            ctx.font = '600 8px "JetBrains Mono", ui-monospace, monospace';
-            const statusW = ctx.measureText(status).width;
-            ctx.font = '500 8px "JetBrains Mono", ui-monospace, monospace';
-            const metaW = meta ? ctx.measureText(meta).width : 0;
-
-            const topRowW = 10 + labelW + 10 + statusW + 10;
-            const plateW = Math.max(topRowW + 14, metaW + 24, 128);
-            const plateH = meta ? 34 : 21;
-
-            // Convert preferred top-left anchor to screen coordinates to clamp safely
-            let screenX = reticle.x - hw;
-            let screenY = reticle.y - hh - plateH - 8;
-            if (screenY < 10) {
-              screenY = reticle.y + hh + 8;
-            }
-            screenX = Math.max(12, Math.min(W - plateW - 12, screenX));
-            screenY = Math.max(10, Math.min(H - plateH - 10, screenY));
-
-            const lx = screenX - reticle.x;
-            const ly = screenY - reticle.y;
-
-            ctx.save();
-            ctx.globalAlpha = a;
-
-            // Plate backdrop
-            ctx.fillStyle = "rgba(4, 12, 9, 0.9)";
-            drawRoundedRect(ctx, lx, ly, plateW, plateH, 5);
-            ctx.fill();
-
-            // Border
-            ctx.strokeStyle = "rgba(52, 211, 153, 0.62)";
-            ctx.lineWidth = 1;
-            ctx.stroke();
-
-            // Left accent bar
-            ctx.fillStyle = status === "ONLINE" || status === "LIVE" ? "#b7e34b" : "#34d399";
-            ctx.fillRect(lx, ly + 4, 2.5, plateH - 8);
-
-            // Pulsing status dot
-            const pulse = 0.55 + 0.45 * Math.sin(time * 5);
-            ctx.fillStyle =
-              status === "ONLINE" || status === "LIVE"
-                ? `rgba(183, 227, 75, ${0.65 + pulse * 0.35})`
-                : `rgba(52, 211, 153, ${0.65 + pulse * 0.35})`;
-            ctx.beginPath();
-            ctx.arc(lx + 11, ly + 10.5, 2.6, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Target label
-            ctx.font = '700 9.5px "JetBrains Mono", ui-monospace, monospace';
-            ctx.fillStyle = "#ecfdf5";
-            ctx.textAlign = "left";
-            ctx.textBaseline = "middle";
-            ctx.fillText(label, lx + 18, ly + 10.5);
-
-            // Right status chip
-            const chipW = statusW + 8;
-            const chipX = lx + plateW - chipW - 5;
-            ctx.fillStyle = "rgba(52, 211, 153, 0.14)";
-            drawRoundedRect(ctx, chipX, ly + 4.5, chipW, 12, 3);
-            ctx.fill();
-            ctx.strokeStyle = "rgba(52, 211, 153, 0.4)";
-            ctx.lineWidth = 0.75;
-            ctx.stroke();
-
-            ctx.font = '600 7.5px "JetBrains Mono", ui-monospace, monospace';
-            ctx.fillStyle = status === "ONLINE" || status === "LIVE" ? "#b7e34b" : "#6ee7b7";
-            ctx.textAlign = "center";
-            ctx.fillText(status, chipX + chipW * 0.5, ly + 10.5);
-
-            // Second metadata line
-            if (meta) {
-              ctx.strokeStyle = "rgba(52, 211, 153, 0.18)";
-              ctx.lineWidth = 0.75;
-              ctx.beginPath();
-              ctx.moveTo(lx + 8, ly + 20);
-              ctx.lineTo(lx + plateW - 8, ly + 20);
-              ctx.stroke();
-
-              ctx.font = '500 8px "JetBrains Mono", ui-monospace, monospace';
-              ctx.fillStyle = "rgba(167, 243, 208, 0.82)";
-              ctx.textAlign = "left";
-              ctx.fillText(meta, lx + 10, ly + 27);
-            }
-
-            ctx.restore();
-          }
-
-          // Bottom-right compact dimensions readout for roomy targets
-          if (hw > 52 && hh > 32) {
-            const dimText = `${Math.round(reticle.w)}×${Math.round(reticle.h)} · LOCK`;
-            ctx.font = '500 7.5px "JetBrains Mono", ui-monospace, monospace';
-            const dw = ctx.measureText(dimText).width + 10;
-            const dx = hw - dw;
-            const dy = hh + 6;
-            if (reticle.y + dy + 14 < H - 4) {
-              ctx.save();
-              ctx.globalAlpha = a * 0.9;
-              ctx.fillStyle = "rgba(4, 12, 9, 0.82)";
-              drawRoundedRect(ctx, dx, dy, dw, 13, 3);
-              ctx.fill();
-              ctx.strokeStyle = "rgba(52, 211, 153, 0.38)";
-              ctx.lineWidth = 0.75;
-              ctx.stroke();
-              ctx.fillStyle = "rgba(110, 231, 183, 0.88)";
-              ctx.textAlign = "center";
-              ctx.textBaseline = "middle";
-              ctx.fillText(dimText, dx + dw * 0.5, dy + 6.5);
-              ctx.restore();
-            }
-          }
-
-          ctx.restore();
-        }
-      }
-
-      rafId = requestAnimationFrame(animate);
-    };
-
-    rafId = requestAnimationFrame(animate);
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
+    window.addEventListener("pointerup", onPointerUp, { passive: true });
+    document.addEventListener("mouseleave", onMouseLeave);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("cursor:3d-target", on3DTarget);
 
     return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", resize);
-      window.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseleave", handleMouseLeave);
-      window.removeEventListener("mousedown", handleMouseDown);
-      window.removeEventListener("mouseup", handleMouseUp);
-      window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("cursor:3d-target", handle3DTarget);
+      if (hitRaf) window.cancelAnimationFrame(hitRaf);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointerup", onPointerUp);
+      document.removeEventListener("mouseleave", onMouseLeave);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("cursor:3d-target", on3DTarget);
     };
   }, [enabled]);
 
   if (!enabled) return null;
 
+  // Compute target bracket box & viewport/navbar-safe HUD plate position
+  const pad = pressed ? 4 : target && target.w < 240 && target.h < 90 ? 8 : 12;
+  const boxX = target ? target.x - pad * 0.5 : 0;
+  const boxY = target ? target.y - pad * 0.5 : 0;
+  const boxW = target ? target.w + pad : 0;
+  const boxH = target ? target.h + pad : 0;
+  const showBelow = boxY - 46 < 96;
+  const plateTop = showBelow ? boxH + 8 : -44;
+  const flipPlateRight =
+    typeof window !== "undefined" && target ? boxX + 240 > window.innerWidth - 12 : false;
+  const isLive = target?.status === "ONLINE" || target?.status === "LIVE" || target?.status === "AI LIVE";
+
   return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-[9999] hidden md:block"
-    />
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[9999] hidden md:block">
+      {/* Lightweight GPU radial emerald wash (no canvas, zero rAF) */}
+      <div
+        ref={glowRef}
+        className="fixed top-0 left-0 w-[320px] h-[320px] rounded-full opacity-0 transition-opacity duration-150 will-change-transform"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(52,211,153,0.11) 0%, rgba(16,185,129,0.04) 45%, transparent 72%)",
+        }}
+      />
+
+      {/* Crisp GPU-accelerated Target Lock Brackets + Details HUD */}
+      {target && (
+        <div
+          className="fixed top-0 left-0 will-change-transform"
+          style={{
+            transform: `translate3d(${boxX}px, ${boxY}px, 0)`,
+            width: `${boxW}px`,
+            height: `${boxH}px`,
+            transition:
+              "transform 105ms cubic-bezier(0.22,1,0.36,1), width 105ms cubic-bezier(0.22,1,0.36,1), height 105ms cubic-bezier(0.22,1,0.36,1)",
+          }}
+        >
+          {/* Subtle dashed lock perimeter */}
+          <div className="absolute inset-0 border border-dashed border-emerald-400/25" />
+
+          {/* 4 Crisp Corner Brackets */}
+          <span className="absolute top-0 left-0 w-3.5 h-3.5 border-t-2 border-l-2 border-emerald-400" />
+          <span className="absolute top-0 right-0 w-3.5 h-3.5 border-t-2 border-r-2 border-emerald-400" />
+          <span className="absolute bottom-0 left-0 w-3.5 h-3.5 border-b-2 border-l-2 border-emerald-400" />
+          <span className="absolute bottom-0 right-0 w-3.5 h-3.5 border-b-2 border-r-2 border-emerald-400" />
+
+          {/* Target Details HUD Plate */}
+          {target.label && (
+            <div
+              className={`absolute whitespace-nowrap rounded-md border border-emerald-400/55 bg-[#040c09]/92 px-2.5 py-1 font-mono shadow-[0_6px_20px_rgba(0,0,0,0.45)] ${
+                flipPlateRight ? "right-0" : "left-0"
+              }`}
+              style={{ top: `${plateTop}px` }}
+            >
+              <span
+                className="absolute left-0 top-1 bottom-1 w-[2.5px] rounded-r"
+                style={{ backgroundColor: isLive ? "#b7e34b" : "#34d399" }}
+              />
+              <div className="flex items-center gap-2 pl-1">
+                <span
+                  className="w-1.5 h-1.5 rounded-full"
+                  style={{ backgroundColor: isLive ? "#b7e34b" : "#34d399" }}
+                />
+                <span className="text-[9.5px] font-bold tracking-wide text-emerald-50">
+                  {target.label}
+                </span>
+                <span
+                  className="rounded border border-emerald-400/40 bg-emerald-400/15 px-1.5 py-[1px] text-[7.5px] font-semibold"
+                  style={{ color: isLive ? "#b7e34b" : "#6ee7b7" }}
+                >
+                  {target.status || "LOCKED"}
+                </span>
+              </div>
+              {target.meta && (
+                <div className="mt-0.5 border-t border-emerald-400/20 pt-0.5 pl-1 text-[8px] text-emerald-200/80">
+                  {target.meta}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Bottom-right compact dimensions chip */}
+          {boxW > 110 && boxH > 64 && (
+            <div
+              className="absolute right-0 rounded border border-emerald-400/35 bg-[#040c09]/85 px-1.5 py-[1px] font-mono text-[7.5px] text-emerald-300/90"
+              style={{ bottom: showBelow ? "auto" : "-18px", top: showBelow ? "-18px" : "auto" }}
+            >
+              {Math.round(boxW)}×{Math.round(boxH)} · LOCK
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Razor-Sharp Vector Winged Halo Pointer — updated directly in pointermove (0ms rAF lag!) */}
+      <div
+        ref={pointerRef}
+        className="fixed top-0 left-0 w-12 h-12 opacity-0 will-change-transform"
+        style={{ transform: "translate3d(-100px, -100px, 0)" }}
+      >
+        <svg viewBox="0 0 48 48" className="w-full h-full overflow-visible">
+          <g ref={wingRef} transform="rotate(-25 24 24)">
+            {/* Subtle emerald halo glow ring */}
+            <circle
+              cx="24"
+              cy="28"
+              r="11.5"
+              fill="rgba(52,211,153,0.12)"
+              stroke="rgba(16,185,129,0.28)"
+              strokeWidth="4.5"
+            />
+            <circle
+              cx="24"
+              cy="28"
+              r="11.5"
+              fill="none"
+              stroke="rgba(52,211,153,0.95)"
+              strokeWidth="1.9"
+            />
+            {/* Swept obsidian blade wings */}
+            <path
+              d="M24 6 L40 36 Q33 32 28 27 L24 17 L20 27 Q15 32 8 36 Z"
+              fill="#030606"
+              stroke="#6ee7b7"
+              strokeWidth="0.9"
+            />
+            <path
+              d="M24 9 L35 34 L28.5 26 L24 14.5 L19.5 26 L13 34 Z"
+              fill="#07110e"
+              stroke="rgba(167,243,208,0.72)"
+              strokeWidth="0.65"
+            />
+            {/* Inner metallic dial ring */}
+            <circle
+              cx="24"
+              cy="30"
+              r="7"
+              fill="#020404"
+              stroke="rgba(52,211,153,0.65)"
+              strokeWidth="0.8"
+            />
+            <circle cx="24" cy="30" r="3.9" fill="rgba(4,18,14,0.92)" />
+            {/* 4 crisp glyph ticks */}
+            <rect x="23" y="23.5" width="2" height="1.7" fill="#a7f3d0" />
+            <rect x="23" y="34.8" width="2" height="1.7" fill="#a7f3d0" />
+            <rect x="17.5" y="29" width="1.7" height="2" fill="#a7f3d0" />
+            <rect x="28.8" y="29" width="1.7" height="2" fill="#a7f3d0" />
+          </g>
+        </svg>
+      </div>
+    </div>
   );
 }

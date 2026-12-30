@@ -15,6 +15,9 @@ export function ExperienceSection() {
           transition={{ duration: 0.8 }}
           className="text-center mb-16 md:mb-24"
         >
+          <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#B7E34B] mb-2">
+            05 / Career & Platforms
+          </p>
           <h2 className="text-4xl md:text-5xl font-bold tracking-tighter mb-4 text-[#F2F4F8]">
             Experience & <span className="text-[#B7E34B]">Platforms.</span>
           </h2>
@@ -24,7 +27,7 @@ export function ExperienceSection() {
         </motion.div>
 
         {/* Timeline */}
-        <div className="relative border-l border-[#252830] ml-3 md:ml-0 md:pl-0 mb-24">
+        <div className="relative border-l border-[#B7E34B]/30 ml-3 md:ml-0 md:pl-0 mb-24">
           {data.experience.map((exp, index) => (
             <motion.div
               key={exp.company}
